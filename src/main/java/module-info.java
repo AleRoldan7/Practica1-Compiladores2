@@ -13,4 +13,6 @@ module com.compi2.practica1compiladores2 {
 
     opens com.compi2.practica1compiladores2 to javafx.fxml;
     exports com.compi2.practica1compiladores2;
+    exports ui.view;
+    exports ui.button_option;
 }
