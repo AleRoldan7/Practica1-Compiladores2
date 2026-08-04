@@ -12,6 +12,7 @@ program:
 
 seccionVariables:
     SECCIONVARIABLE MAYOR declaracion
+    | SECCIONVARIABLE MAYOR asignacion
     ;
 
 
@@ -19,6 +20,10 @@ declaracion:
     ID DOSPUNTOS NUMEROS
     ;
 
+asignacion:
+    ID IGUAL NUMEROS
+    | ID IGUAL DECIMALIS
+    ;
 // LEXER
 
 WS: [ \t\n\r]+ -> skip;

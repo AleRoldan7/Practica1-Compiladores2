@@ -1,15 +1,14 @@
 package ui.view;
 
+import analisis.CompilarCodigo;
+import analisis.ResultadoAnalisis;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.control.*;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
-import ui.button_option.ASTView;
-import ui.button_option.ArchivoView;
-import ui.button_option.TablaSimbolosView;
-import ui.button_option.TraductorView;
+import ui.button_option.*;
 
 public class MainView extends BorderPane {
 
@@ -61,6 +60,8 @@ public class MainView extends BorderPane {
                 mostrarVista(new ArchivoView())
         );
 
+        buttonCompilar.setOnAction(e -> compilarYMostrarReporte());
+        buttonReportes.setOnAction(e -> mostrarVista(new CompilarView())); //
         buttonAST.setOnAction(e ->
                 mostrarVista(new ASTView())
         );
@@ -102,6 +103,19 @@ public class MainView extends BorderPane {
 
         root.setDividerPositions(0.70);
 
+    }
+
+    /**
+     * Corre el lexer + parser de ANTLR4 sobre el código del editor y
+     * muestra el resultado (correcto/incorrecto, tokens, errores) en
+     * la pestaña de Reportes.
+     */
+    private void compilarYMostrarReporte() {
+        ResultadoAnalisis resultado = CompilarCodigo.compilar(editor.getText());
+
+        CompilarView vistaCompilar = new CompilarView();
+        vistaCompilar.mostrarResultado(resultado);
+        mostrarVista(vistaCompilar);
     }
 
     private void mostrarVista(Node node) {
