@@ -2,9 +2,11 @@ package ast;
 
 import com.compi2.practica1compiladores2.GramaticaCodexLatinusBaseVisitor;
 import com.compi2.practica1compiladores2.GramaticaCodexLatinusParser;
+import org.antlr.v4.runtime.tree.ParseTree;
 
 public class ASTConstructor extends GramaticaCodexLatinusBaseVisitor<Nodo> {
 
+    /*
     @Override
     public Nodo visitProgram(GramaticaCodexLatinusParser.ProgramContext ctx) {
 
@@ -18,7 +20,7 @@ public class ASTConstructor extends GramaticaCodexLatinusBaseVisitor<Nodo> {
     public Nodo visitSeccionVariables(GramaticaCodexLatinusParser.SeccionVariablesContext ctx) {
 
         Nodo seccion = new Nodo(TipoNodo.SECCION_VARIABLES,  "Seccion", ctx.getStart().getLine(), ctx.getStart().getCharPositionInLine());
-        seccion.agregarHijo(visit(ctx.declaracion()));
+        seccion.agregarHijo(visit((ParseTree) ctx.declaracion()));
 
         return seccion;
     }
@@ -34,4 +36,6 @@ public class ASTConstructor extends GramaticaCodexLatinusBaseVisitor<Nodo> {
         declaracion.setTipoDato(tipoVariable);
         return declaracion;
      }
+
+     */
 }
