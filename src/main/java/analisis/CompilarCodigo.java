@@ -1,11 +1,14 @@
 package analisis;
 
+import ast.ASTConstructor;
+import ast.Nodo;
 import com.compi2.practica1compiladores2.GramaticaCodexLatinusLexer;
 import com.compi2.practica1compiladores2.GramaticaCodexLatinusParser;
 import org.antlr.v4.runtime.CharStream;
 import org.antlr.v4.runtime.CharStreams;
 import org.antlr.v4.runtime.CommonTokenStream;
 import org.antlr.v4.runtime.Token;
+import org.antlr.v4.runtime.tree.ParseTree;
 
 public class CompilarCodigo {
 
@@ -22,19 +25,16 @@ public class CompilarCodigo {
         CharStream entrada = CharStreams.fromString(codigoFuente);
 
         GramaticaCodexLatinusLexer lexer = new GramaticaCodexLatinusLexer(entrada);
-        lexer.removeErrorListeners();      // quita el listener por defecto (que imprime a consola)
-        lexer.addErrorListener(recolector); // captura tokens no reconocidos
+        lexer.removeErrorListeners();
+        lexer.addErrorListener(recolector);
 
         CommonTokenStream tokens = new CommonTokenStream(lexer);
-        tokens.fill(); // fuerza a tokenizar todo de una vez, así detectamos errores léxicos ya
+        tokens.fill();
 
-        // Listamos los tokens reconocidos (para el requisito "reconoce los tokens o no")
         for (Token token : tokens.getTokens()) {
             if (token.getType() == Token.EOF) continue;
             String nombreSimbolico = lexer.getVocabulary().getSymbolicName(token.getType());
-            resultado.agregarToken(String.format(
-                    "línea %d:%d  %-20s  '%s'",
-                    token.getLine(), token.getCharPositionInLine(),
+            resultado.agregarToken(String.format("línea %d:%d  %-20s  '%s'", token.getLine(), token.getCharPositionInLine(),
                     nombreSimbolico != null ? nombreSimbolico : ("TIPO_" + token.getType()),
                     token.getText()
             ));
@@ -42,11 +42,15 @@ public class CompilarCodigo {
 
         GramaticaCodexLatinusParser parser = new GramaticaCodexLatinusParser(tokens);
         parser.removeErrorListeners();
-        parser.addErrorListener(recolector); // captura errores sintácticos
+        parser.addErrorListener(recolector);
 
-        // "program" es la regla inicial definida en la gramática
-        parser.program();
+        ParseTree parseTree = parser.program();
 
+        if (resultado.isCorrecto()) {
+            ASTConstructor constructor = new ASTConstructor();
+            Nodo raiz = constructor.visit(parseTree);
+            resultado.setArbolAST(raiz);
+        }
         return resultado;
     }
 }

@@ -1,5 +1,7 @@
 package analisis;
 
+import ast.Nodo;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -8,6 +10,9 @@ public class ResultadoAnalisis {
     private boolean correcto = true;
     private final List<String> tokensReconocidos = new ArrayList<>();
     private final List<String> errores = new ArrayList<>();
+
+    private Nodo arbolAST;
+
 
     public boolean isCorrecto() {
         return correcto;
@@ -32,5 +37,13 @@ public class ResultadoAnalisis {
     public void agregarError(String mensaje) {
         errores.add(mensaje);
         marcarComoIncorrecto();
+    }
+
+    public Nodo getArbolAST() {
+        return arbolAST;
+    }
+
+    public void  setArbolAST(Nodo arbolAST) {
+        this.arbolAST = arbolAST;
     }
 }

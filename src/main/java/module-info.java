@@ -11,6 +11,7 @@ module com.compi2.practica1compiladores2 {
     requires eu.hansolo.tilesfx;
     requires com.almasb.fxgl.all;
     requires org.antlr.antlr4.runtime;
+    requires static lombok;
 
     opens com.compi2.practica1compiladores2 to javafx.fxml;
     exports com.compi2.practica1compiladores2;
