@@ -125,6 +125,15 @@
             <artifactId>lombok</artifactId>
             <version>1.18.46</version>
         </dependency>
+
+        <!-- DEPENDENCIA PARA NUMERO DE LINEA EN EL EDITOR-->
+        <!-- Source: https://mvnrepository.com/artifact/org.fxmisc.richtext/richtextfx -->
+        <dependency>
+            <groupId>org.fxmisc.richtext</groupId>
+            <artifactId>richtextfx</artifactId>
+            <version>0.11.7</version>
+            <scope>compile</scope>
+        </dependency>
     </dependencies>
 
     <build>

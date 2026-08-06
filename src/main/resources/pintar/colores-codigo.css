@@ -1,0 +1,49 @@
+.seccion{
+    -fx-fill: #E91E63;
+    -fx-font-weight: bold;
+}
+
+.variable{
+    -fx-fill: #00C853;
+    -fx-font-weight: bold;
+}
+
+.tipo{
+    -fx-fill: #2979FF;
+    -fx-font-weight: bold;
+}
+
+.numero{
+    -fx-fill: #FF9800;
+}
+
+.boolean{
+    -fx-fill: #D500F9;
+}
+
+.cadena{
+    -fx-fill: #43A047;
+}
+
+.operador{
+    -fx-fill: #000000;
+}
+
+.condicional{
+    -fx-fill: #F44336;
+    -fx-font-weight:bold;
+}
+
+.ciclo{
+    -fx-fill:#009688;
+    -fx-font-weight:bold;
+}
+
+.funcion{
+    -fx-fill:#7B1FA2;
+    -fx-font-weight:bold;
+}
+
+.default{
+    -fx-fill:#212121;
+}

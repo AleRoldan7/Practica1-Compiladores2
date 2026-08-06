@@ -8,22 +8,26 @@ import javafx.scene.Node;
 import javafx.scene.control.*;
 import javafx.scene.control.SplitPane;
 import javafx.scene.layout.*;
+import org.fxmisc.richtext.CodeArea;
+import org.fxmisc.richtext.LineNumberFactory;
 import ui.button_option.ASTView;
 import ui.button_option.ArchivoView;
 import ui.button_option.CompilarView;
 import ui.button_option.TablaSimbolosView;
 import ui.button_option.TraductorView;
+import utils.SintaxColoreado;
 
 public class MainView extends BorderPane {
 
     private HBox menu;
     private SplitPane root;
 
-    private TextArea editor;
+    private CodeArea editor;
     private StackPane contenido;
 
-
     private ResultadoAnalisis ultimoResultado;
+
+    private SintaxColoreado sintaxColoreado;
 
     private static final String COLOR_BARRA = "#2E3A59";
     private static final String COLOR_BOTON = "#3E4C71";
@@ -114,8 +118,12 @@ public class MainView extends BorderPane {
     }
 
     private void contenidoMenu() {
-        editor = new TextArea();
-        editor.setPromptText("Escriba su programa aquí...");
+        editor = new CodeArea();
+        editor.setAccessibleText("Escriba su programa aquí");
+        editor.setParagraphGraphicFactory(LineNumberFactory.get(editor));
+
+        sintaxColoreado = new SintaxColoreado(editor);
+
         editor.setStyle(
                 "-fx-font-family:'Consolas','Courier New',monospace;"
                         + "-fx-font-size: 14px;"
@@ -205,7 +213,5 @@ public class MainView extends BorderPane {
         return editor.getText();
     }
 
-    public void setCodigo(String codigo) {
-        editor.setText(codigo);
-    }
+
 }

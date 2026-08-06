@@ -12,6 +12,8 @@ public class AppPrincipal extends Application {
         MainView mainView = new MainView();
         Scene scene = new Scene(mainView,1200,700);
 
+        scene.getStylesheets().add(getClass().getResource("/pintar/colores-codigo.css").toExternalForm());
+
         stage.setTitle("Codex Latinus");
         stage.setScene(scene);
         stage.show();

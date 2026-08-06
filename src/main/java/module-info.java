@@ -12,6 +12,7 @@ module com.compi2.practica1compiladores2 {
     requires com.almasb.fxgl.all;
     requires org.antlr.antlr4.runtime;
     requires static lombok;
+    requires org.fxmisc.richtext;
 
     opens com.compi2.practica1compiladores2 to javafx.fxml;
     exports com.compi2.practica1compiladores2;
