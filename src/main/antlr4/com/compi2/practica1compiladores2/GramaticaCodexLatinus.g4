@@ -4,11 +4,12 @@ grammar GramaticaCodexLatinus;
 
 program:
     seccionVariables?
-    /*seccionFunciones?
-    seccionMain*/
+    seccionFunciones?
+    seccionMain
     EOF
     ;
 
+/*SINTAXIS SECCION VARIABLES*/
 seccionVariables:
     SECCIONVARIABLE MAYOR declaracion+
     ;
@@ -16,13 +17,27 @@ seccionVariables:
 
 declaracion:
     declaracionVariable
-    /*| declaracionArreglo
+    | declaracionArreglo
     | declaracionStruct
-    */
+
     ;
 
 declaracionVariable:
     ESTO ID DOSPUNTOS tipoDato (expresion)? PUNTO_COMA
+    ;
+
+declaracionStruct:
+    STRUCT ID LLAVE_ABRE contenidoStruct (COMA contenidoStruct)* LLAVE_CIERRA FINIS PUNTO_COMA
+    ;
+
+contenidoStruct:
+    ESTO ID DOSPUNTOS tipo
+    | SERIES ID DOSPUNTOS tipo
+    ;
+
+tipo:
+    tipoDato
+    | ID
     ;
 
 tipoDato:
@@ -35,8 +50,125 @@ tipoDato:
     ;
 
 
-/*EXPRESION UTILIZANDO LA PRECEDENCIA*/
+declaracionArreglo:
+    SERIES ID CORCHETE_ABRE ENTERO CORCHETE_CIERRA DOSPUNTOS tipo (LLAVE_ABRE listaArgumentos? LLAVE_CIERRA)? PUNTO_COMA
+    ;
 
+
+declaracionVariableStruct:
+    ESTO ID DOSPUNTOS tipo (expresion | inicializacionStruct)? PUNTO_COMA
+    ;
+
+inicializacionStruct:
+    LLAVE_ABRE asignacionCampo (COMA asignacionCampo)* LLAVE_CIERRA
+    ;
+
+asignacionCampo:
+    ID DOSPUNTOS expresion
+    ;
+
+/*SINTAXIS SECCION FUNCIONES*/
+seccionFunciones:
+    SECCIONFUNCION MAYOR funcion+
+    ;
+
+funcion:
+    funcionSinRetorno
+    | funcionRetorno
+    ;
+
+funcionSinRetorno:
+    ACTIO ID PARENTESIS_ABRE parametros? PARENTESIS_CIERRA
+    LLAVE_ABRE bloqueFuncion LLAVE_CIERRA FINIS PUNTO_COMA
+    ;
+
+funcionRetorno:
+    RATIO tipoDato ID PARENTESIS_ABRE parametros? PARENTESIS_CIERRA
+    LLAVE_ABRE bloqueFuncion  LLAVE_CIERRA FINIS PUNTO_COMA
+    ;
+
+parametros:
+    parametro (COMA parametro)*
+    ;
+
+parametro:
+    ESTO ID DOSPUNTOS tipo
+    ;
+
+bloqueFuncion:
+    variablesFuncion?
+    sentencia*
+    ;
+
+variablesFuncion:
+    SECCIONVARIABLE CORCHETE_ABRE (declaracionVariable | declaracionArreglo)* CORCHETE_CIERRA
+    ;
+
+/*SINTAXIS SECCION MAIN*/
+seccionMain:
+    SECCIONMAIN MAYOR sentencia* FINIS PUNTO_COMA
+    ;
+
+
+sentencia:
+    declaracionVariable
+    | declaracionArreglo
+    | asignacion
+    | condicional
+    | cicloDum
+    | cicloFacere
+    | cicloPer
+    | imprimir
+    | leer
+    | return
+    | llamadaFuncionSentencia
+    | PERGE PUNTO_COMA
+    | INTERRUMPE PUNTO_COMA
+    ;
+
+
+asignacion:
+    ID acceso* IGUAL (expresion | inicializacionStruct) PUNTO_COMA
+    ;
+
+condicional:
+    SI PARENTESIS_ABRE expresion PARENTESIS_CIERRA LLAVE_ABRE sentencia* LLAVE_CIERRA
+    (ALITER PARENTESIS_ABRE expresion PARENTESIS_CIERRA LLAVE_ABRE sentencia* LLAVE_CIERRA)*
+    (ALITER LLAVE_ABRE sentencia* LLAVE_CIERRA)?
+    FINIS PUNTO_COMA
+    ;
+
+cicloDum:
+    DUM PARENTESIS_ABRE expresion PARENTESIS_CIERRA LLAVE_ABRE sentencia LLAVE_CIERRA
+    ;
+
+cicloFacere:
+    FACERE LLAVE_ABRE sentencia LLAVE_CIERRA DUM PARENTESIS_ABRE expresion PARENTESIS_CIERRA PUNTO_COMA
+    ;
+
+cicloPer:
+     PER PARENTESIS_ABRE declaracionVariable expresion PUNTO_COMA expresion PARENTESIS_CIERRA
+     LLAVE_ABRE sentencia* LLAVE_CIERRA
+    ;
+
+imprimir:
+    MAYORIMPRIMIR expresion (MAYORIMPRIMIR expresion)* PUNTO_COMA
+    ;
+
+leer:
+    ID? MENORLEER
+    ;
+
+return:
+    REDDERE expresion PUNTO_COMA
+    ;
+
+llamadaFuncionSentencia:
+    llamadaFuncion PUNTO_COMA
+    ;
+
+
+/*EXPRESION UTILIZANDO LA PRECEDENCIA*/
 expresion:
     expresionOr
     ;
