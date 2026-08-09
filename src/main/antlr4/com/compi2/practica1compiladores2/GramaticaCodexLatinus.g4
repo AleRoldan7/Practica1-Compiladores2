@@ -1,6 +1,6 @@
 grammar GramaticaCodexLatinus;
 
-// PARSER
+/*PARSER*/
 
 program:
     seccionVariables?
@@ -187,6 +187,7 @@ expresionIgualdad:
 
 expresionRelacional:
     expresionAditiva ((MENOR | MAYOR) expresionAditiva)*
+    | expresionAditiva ((MAYORIGUAL | MENORIGUAL) expresionAditiva)*
     ;
 
 expresionAditiva:
@@ -231,7 +232,8 @@ listaArgumentos:
     expresion (COMA expresion)*
     ;
 
-// LEXER
+
+/*LEXER*/
 
 WS: [ \t\n\r]+ -> skip;
 
@@ -253,6 +255,8 @@ fragment ESC: '\\' . ;
 COMILLASSIMPLES: '\'' ~['\r\n] '\'';
 
 /*RELACIONALES*/
+MAYORIGUAL: '>=';
+MENORIGUAL: '<=';
 COMPARACION: '==';
 DIFERENCIA: '!=';
 MENOR: '<';

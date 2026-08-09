@@ -1,7 +1,7 @@
 package analisis;
 
-import ast.ASTConstructor;
-import ast.Nodo;
+import ast.ArbolAST;
+import ast.NodoAST;
 import com.compi2.practica1compiladores2.GramaticaCodexLatinusLexer;
 import com.compi2.practica1compiladores2.GramaticaCodexLatinusParser;
 import org.antlr.v4.runtime.CharStream;
@@ -43,14 +43,13 @@ public class CompilarCodigo {
         GramaticaCodexLatinusParser parser = new GramaticaCodexLatinusParser(tokens);
         parser.removeErrorListeners();
         parser.addErrorListener(recolector);
-
         ParseTree parseTree = parser.program();
 
         if (resultado.isCorrecto()) {
-            ASTConstructor constructor = new ASTConstructor();
-            Nodo raiz = constructor.visit(parseTree);
-            resultado.setArbolAST(raiz);
+            NodoAST nodoAST = new ArbolAST().visit(parseTree);
+            resultado.setArbolAST(nodoAST);
         }
+
         return resultado;
     }
 }
