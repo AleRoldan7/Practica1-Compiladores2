@@ -1,0 +1,340 @@
+package semantico;
+
+import ast.*;
+import enums.TipoDato;
+import enums.TipoNodo;
+import tabla.simbolos.TablaSimbolos;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static enums.TipoDato.DECIMALIS;
+import static enums.TipoNodo.*;
+
+public class AnalisisSemantico {
+
+    /*TABLA SIMBOLOS*/
+    private TablaSImbolos tablaSImbolos = new TablaSImbolos();
+    private List<String>  errores = new ArrayList<>();
+    private TipoDato tipoRetorno;
+
+    private TablaSimbolos tabla = new TablaSimbolos();
+
+    public List<String> analizar(NodoAST nodoAST) {
+        //tablaSImbolos.entrarAmbito();
+        //visitar(nodoAST);
+        //tablaSImbolos.finalizarAmbito();
+        tabla.entrarAmbito();
+        visitar(nodoAST);
+        tabla.finalizarAmbito();
+        return errores;
+    }
+
+    private void visitar(NodoAST nodo) {
+        switch (nodo.getTipo()) {
+            case PROGRAMA, SECCION_VARIABLES, SECCION_MAIN ->
+                    visitarHijos(nodo);
+            case SECCION_FUNCIONES -> registrarFuncionesYVisitar(nodo);
+            case DECLARACION_VARIABLE, DECLARACION_ARREGLO ->
+                    visitarDeclaracion((VariablesAST) nodo);
+            case ASIGNACION -> visitarAsignacion((AsignacionAST) nodo);
+            case CONDICIONAL -> visitarCondicional(nodo);
+            case CICLO_DUM, CICLO_FACERE -> visitarCicloConCondicion(nodo);
+            case CICLO_PER -> visitarCicloPer(nodo);
+            case RETORNO -> visitarReturn(nodo);
+            case LLAMADA_FUNCION -> inferirTipo(nodo);
+            default -> visitarHijos(nodo);
+        }
+    }
+
+    private void visitarHijos(NodoAST nodo) {
+        for (NodoAST hijo : nodo.getNodosHijos()) visitar(hijo);
+    }
+
+
+    private void visitarDeclaracion(VariablesAST nodoVariable) {
+        Simbolo simbolo = new Simbolo(nodoVariable.getNombreVariable(), nodoVariable.getTipoDato(), nodoVariable.isEsArreglo(), nodoVariable.getLinea());
+        if (!tabla.declarar(simbolo)) {
+            errores.add("Variable '" + nodoVariable.getNombreVariable() + "' ya fue declarada en este ámbito.");
+        }
+        if (!nodoVariable.getNodosHijos().isEmpty()) {
+            TipoDato tipoExpr = inferirTipo(nodoVariable.getNodosHijos().get(0));
+            if (!tiposCompatibles(nodoVariable.getTipoDato(), tipoExpr)) {
+                errores.add("No se puede inicializar '" + nodoVariable.getNombreVariable() + "' (tipo " + nodoVariable.getTipoDato()
+                        + ") con un valor de tipo " + tipoExpr + ".");
+            }
+        }
+    }
+
+    private void visitarAsignacion(AsignacionAST nodo) {
+        Simbolo simbolo = tabla.buscar(nodo.getNombre());
+        if (simbolo == null) {
+            errores.add("Variable '" + nodo.getNombre() + "' no ha sido declarada.");
+            return;
+        }
+        NodoAST expr = nodo.getNodosHijos().get(nodo.getNodosHijos().size() - 1);
+        TipoDato tipoExpr = inferirTipo(expr);
+        if (!tiposCompatibles(simbolo.getTipo(), tipoExpr)) {
+            errores.add("Tipo incompatible al asignar a '" + nodo.getNombre() + "': se esperaba "
+                    + simbolo.getTipo() + " y se obtuvo " + tipoExpr + ".");
+        }
+    }
+
+
+    /*
+    private TipoDato inferirTipo(NodoAST nodo) {
+        return switch (nodo.getTipo()) {
+
+            case ENTERO -> TipoDato.NUMERUS;
+            case DECIMAL -> TipoDato.DECIMALIS;
+            case CADENA -> TipoDato.TEXTUM;
+            case CARACTER -> TipoDato.LITTERA;
+            case BOOLEANO -> TipoDato.BOOLEANO;
+
+
+        };
+    }
+     */
+
+    private TipoDato inferirTipo(NodoAST nodo) {
+
+        return switch (nodo.getTipo()) {
+
+            case ENTERO -> TipoDato.NUMERUS;
+
+            case DECIMAL -> DECIMALIS;
+
+            case CADENA -> TipoDato.TEXTUM;
+
+            case CARACTER ->
+                    TipoDato.LITTERA;
+
+            case BOOLEANO -> TipoDato.BOOLEANO;
+
+            case IDENTIFICADOR -> {
+
+                AsignacionAST asignacion = (AsignacionAST) nodo;
+
+                String nombreVariable = asignacion.getNombre();
+
+                Simbolo simbolo = tabla.buscar(nombreVariable);
+
+                if (simbolo == null) {
+
+                    errores.add(
+                            "Variable '" + nombreVariable +
+                                    "' no ha sido declarada."
+                    );
+
+                    yield TipoDato.ERROR;
+                }
+
+                yield simbolo.getTipo();
+            }
+
+            case OPERACION_BINARIA -> inferirTipoBinaria((AsignacionAST) nodo);
+
+            case OPERACION_UNARIA,
+                 INCREMENTO,
+                 DECREMENTO -> inferirTipo(nodo.getNodosHijos().get(0));
+
+            case LLAMADA_FUNCION -> inferirTipoLlamada((FuncionesAST) nodo);
+
+            default ->
+                    TipoDato.ERROR;
+        };
+    }
+
+    private TipoDato inferirTipoBinaria(AsignacionAST nodo) {
+
+        String operador = nodo.getOperador();
+
+        TipoDato tipoIzq = inferirTipo(nodo.getNodosHijos().get(0));
+
+        TipoDato tipoDer = inferirTipo(nodo.getNodosHijos().get(1));
+
+        boolean esRelacionalOLogico =
+                List.of("==", "!=", "<", ">", "<=", ">=", "&&", "||").contains(operador);
+
+        if (esRelacionalOLogico) {
+
+            if (!tiposCompatibles(tipoIzq, tipoDer)) {
+
+                errores.add("Operandos de tipos distintos en '" + operador + "': " + tipoIzq + " vs " + tipoDer + ".");
+            }
+
+            return TipoDato.BOOLEANO;
+        }
+
+        if (!esNumerico(tipoIzq) || !esNumerico(tipoDer)) {
+
+            errores.add("El operador '" + operador + "' requiere operandos numéricos (se recibió " + tipoIzq + " y " + tipoDer + ").");
+
+            return TipoDato.ERROR;
+        }
+
+        return tipoIzq.getPrioridad() >= tipoDer.getPrioridad() ? tipoIzq : tipoDer;
+    }
+
+    private boolean esNumerico(TipoDato tipo) {
+        return tipo == TipoDato.NUMERUS || tipo == TipoDato.DECIMALIS;
+    }
+
+    private boolean tiposCompatibles(TipoDato esperado, TipoDato obtenido) {
+        if (esperado == TipoDato.ERROR || obtenido == TipoDato.ERROR) {
+            return false;
+        }
+
+        if (esperado == obtenido) {
+            return true;
+        }
+
+        if (esperado == TipoDato.DECIMALIS && obtenido == TipoDato.NUMERUS) {
+            return true;
+        }
+
+        return false;
+    }
+
+    private void visitarCondicional(NodoAST nodo) {
+        for (NodoAST rama : nodo.getNodosHijos()) {
+            List<NodoAST> hijosRama = rama.getNodosHijos();
+            int inicioSentencias = 0;
+            if (!rama.getTipo().equals("RAMA_ALITER")) {
+                String tipoCond = String.valueOf(hijosRama.get(0));
+                if (!tipoCond.equals("booleano")) {
+                    errores.add("La condición de '" + rama.getTipo() + "' debe ser booleana (se obtuvo " + tipoCond + ").");
+                }
+                inicioSentencias = 1;
+            }
+            tabla.entrarAmbito();
+            for (int i = inicioSentencias; i < hijosRama.size(); i++) visitar(hijosRama.get(i));
+            tabla.finalizarAmbito();
+        }
+    }
+
+    private void visitarCicloConCondicion(NodoAST nodo) {
+        boolean esDum = nodo.getTipo().equals(TipoNodo.CICLO_DUM);
+        NodoAST condicion = nodo.getNodosHijos().get(esDum ? 0 : 1);
+        String tipoCond = String.valueOf(inferirTipo(condicion));
+        if (!tipoCond.equals("booleano")) {
+            errores.add("La condición del ciclo debe ser booleana (se obtuvo " + tipoCond + ").");
+        }
+        tabla.entrarAmbito();
+        visitarHijos(nodo);
+        tabla.finalizarAmbito();
+    }
+
+    private void visitarCicloPer(NodoAST nodo) {
+        tabla.entrarAmbito();
+        List<NodoAST> hijos = nodo.getNodosHijos();
+        visitar(hijos.get(0));
+        String tipoCond = String.valueOf(inferirTipo(hijos.get(1)));
+        if (!tipoCond.equals("booleano")) {
+            errores.add("La condición del 'per' debe ser booleana (se obtuvo " + tipoCond + ").");
+        }
+        inferirTipo(hijos.get(2));
+        for (int i = 3; i < hijos.size(); i++) visitar(hijos.get(i));
+        tabla.finalizarAmbito();
+    }
+
+    private void registrarFuncionesYVisitar(
+            NodoAST seccionFunciones) {
+
+        for (NodoAST funcionNodo : seccionFunciones.getNodosHijos()) {
+            FuncionesAST funcionAST = (FuncionesAST) funcionNodo;
+            List<TipoDato> tiposParametros = new ArrayList<>();
+
+            for (NodoAST hijo : funcionAST.getNodosHijos()) {
+
+                if (hijo.getTipo() == TipoNodo.PARAMETRO) {
+
+                    ParametrosAST parametro = (ParametrosAST) hijo;
+
+                    tiposParametros.add(parametro.getTipoDato());
+                }
+            }
+
+            if (!tabla.declaraFuncion(new TipoFuncion(funcionAST.getNombre(), funcionAST.getTipoRetorno(), tiposParametros))) {
+
+                errores.add("Función '" + funcionAST.getNombre() + "' ya fue declarada");
+            }
+        }
+
+        for (NodoAST funcionNodo : seccionFunciones.getNodosHijos()) {
+
+            visitarFuncion((FuncionesAST) funcionNodo);
+        }
+    }
+
+    private void visitarFuncion(FuncionesAST nodo) {
+        tabla.entrarAmbito();
+        List<NodoAST> hijos = nodo.getNodosHijos();
+        int i = 0;
+        while (i < hijos.size() && TipoNodo.PARAMETRO.equals(hijos.get(i).getTipo())) {
+            FuncionesAST parametro = (FuncionesAST) hijos.get(i);
+            if (!tablaSImbolos.declarar(new Simbolo(parametro.getNombre(), parametro.getTipoRetorno(), false, parametro.getLinea()))) {
+                errores.add("Parámetro duplicado '" + parametro.getNombre() + "' en función '" + nodo.getNombre() + "'.");
+            }
+            i++;
+        }
+
+        TipoDato tipoRetornoAnterior = tipoRetorno;
+        tipoRetorno = nodo.getTipoRetorno();
+        visitar(hijos.get(i));
+        tipoRetorno = tipoRetornoAnterior;
+
+        tablaSImbolos.finalizarAmbito();
+    }
+
+    private void visitarReturn(NodoAST nodo) {
+        TipoDato tipoExpr = inferirTipo(nodo.getNodosHijos().get(0));
+        if (tipoRetorno == null) {
+            errores.add("'reddere' usado dentro de una función sin tipo de retorno (actio).");
+        } else if (!tiposCompatibles(tipoRetorno, tipoExpr)) {
+            errores.add("Se retorna " + tipoExpr + " pero la función espera " + tipoRetorno + ".");
+        }
+    }
+
+    private TipoDato inferirTipoLlamada(FuncionesAST nodo) {
+
+        TipoFuncion info = tabla.buscaFuncion(nodo.getNombre());
+
+        if (info == null) {
+
+            errores.add("Función '" + nodo.getNombre() + "' no ha sido declarada");
+
+            return TipoDato.ERROR;
+        }
+
+        List<NodoAST> argumentos = nodo.getNodosHijos();
+
+        if (argumentos.size() != info.getTiposParametros().size()) {
+
+            errores.add("'" + nodo.getNombre() + "' espera " +
+                            info.getTiposParametros().size() +
+                            " argumento(s), se recibieron " +
+                            argumentos.size() +
+                            "."
+            );
+
+        } else {
+
+            for (int i = 0; i < argumentos.size(); i++) {
+
+                TipoDato tipoArg = inferirTipo(argumentos.get(i));
+
+                TipoDato tipoEsperado = info.getTiposParametros().get(i);
+
+                if (!tiposCompatibles(tipoEsperado, tipoArg)) {
+
+                    errores.add("Argumento " + (i + 1) + " de '" + nodo.getNombre() + "': se esperaba " + tipoEsperado + ", se obtuvo " + tipoArg + ".");
+                }
+            }
+        }
+
+        TipoDato tipoRetorno = info.getTipoRetorno();
+
+        return tipoRetorno != null ? tipoRetorno : TipoDato.VOID;
+    }
+}

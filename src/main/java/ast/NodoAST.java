@@ -1,5 +1,6 @@
 package ast;
 
+import enums.TipoNodo;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -10,17 +11,17 @@ import java.util.List;
 @Setter
 public class NodoAST {
 
-    private final String tipo;
+    private final TipoNodo tipo;
     private final List<NodoAST> nodosHijos = new ArrayList<>();
     private String valor;
     private int linea;
     private int columna;
 
-    public NodoAST(String tipo) {
+    public NodoAST(TipoNodo tipo) {
         this.tipo = tipo;
     }
 
-    public NodoAST(String tipo, String valor) {
+    public NodoAST(TipoNodo tipo, String valor) {
         this(tipo);
         this.valor = valor;
     }
@@ -33,7 +34,7 @@ public class NodoAST {
 
     public void agregarNodosHijos(List<NodoAST> listaHijos) {
 
-        if (listaHijos != null) {
+        if (listaHijos == null) {
             return;
         }
 
@@ -43,7 +44,7 @@ public class NodoAST {
     }
 
     public String getEtiquetaNodo() {
-        return valor != null ? tipo + ":" + valor : tipo;
+        return valor != null ? tipo + ":" + valor : tipo.toString();
     }
 
     @Override

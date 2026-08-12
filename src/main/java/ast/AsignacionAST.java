@@ -1,7 +1,10 @@
 package ast;
 
+import enums.TipoNodo;
+
 public class AsignacionAST extends NodoAST {
 
+    /*
     public static final String ASIGNACION = "ASIGNACION";
     public static final String OPERACION_BINARIA = "OPERACION_BINARIA";
     public static final String OPERACION_UNARIA = "OPERACION_UNARIA";
@@ -10,11 +13,11 @@ public class AsignacionAST extends NodoAST {
     public static final String INCREMENTO = "INCREMENTO";
     public static final String DECREMENTO = "DECREMENTO";
     public static final String IDENTIFICADOR = "IDENTIFICADOR";
-
+*/
     private final String operador;
     private final String nombre;
 
-    public AsignacionAST(String tipo, String operador, String nombre) {
+    public AsignacionAST(TipoNodo tipo, String operador, String nombre) {
         super(tipo);
         this.operador = operador;
         this.nombre = nombre;
@@ -36,6 +39,6 @@ public class AsignacionAST extends NodoAST {
         if (nombre != null) {
             return getTipo() + ": " + nombre;
         }
-        return getTipo();
+        return getTipo().toString();
     }
 }

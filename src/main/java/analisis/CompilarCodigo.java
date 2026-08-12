@@ -9,6 +9,10 @@ import org.antlr.v4.runtime.CharStreams;
 import org.antlr.v4.runtime.CommonTokenStream;
 import org.antlr.v4.runtime.Token;
 import org.antlr.v4.runtime.tree.ParseTree;
+import org.antlr.v4.runtime.tree.ParseTreeWalker;
+import semantico.AnalisisSemantico;
+
+import java.util.List;
 
 public class CompilarCodigo {
 
@@ -46,9 +50,20 @@ public class CompilarCodigo {
         ParseTree parseTree = parser.program();
 
         if (resultado.isCorrecto()) {
-            NodoAST nodoAST = new ArbolAST().visit(parseTree);
-            resultado.setArbolAST(nodoAST);
+            NodoAST raiz = new ArbolAST().visit(parseTree);
+            resultado.setArbolAST(raiz);
+
+            //RegistradorPila registrador = new RegistradorPila();
+            //ParseTreeWalker.DEFAULT.walk(registrador, parseTree);
+            //resultado.setEventosPila(registrador.getEventos());
+
+            AnalisisSemantico analizador = new AnalisisSemantico();
+            List<String> erroresSemanticos = analizador.analizar(raiz);
+            for (String error : erroresSemanticos) {
+                resultado.agregarError(error);
+            }
         }
+
 
         return resultado;
     }
