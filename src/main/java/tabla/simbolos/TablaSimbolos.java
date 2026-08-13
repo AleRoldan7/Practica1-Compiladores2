@@ -1,5 +1,7 @@
 package tabla.simbolos;
 
+import estructuras.PilaAmbitos;
+import estructuras.TablaHash;
 import semantico.Simbolo;
 import semantico.TipoFuncion;
 

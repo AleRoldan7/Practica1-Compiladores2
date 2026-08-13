@@ -1,4 +1,4 @@
-package tabla.simbolos;
+package estructuras;
 
 public class TablaHash<T> {
 

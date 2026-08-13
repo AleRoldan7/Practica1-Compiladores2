@@ -1,4 +1,4 @@
-package tabla.simbolos;
+package estructuras;
 
 import java.util.EmptyStackException;
 import java.util.Iterator;

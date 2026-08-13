@@ -9,7 +9,11 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static enums.TipoDato.DECIMALIS;
-import static enums.TipoNodo.*;
+
+
+/*FALTA VALIDACION DE CONCATENACIONES POR EL MOMENTO FUE LO QUE NO FUNCIONO, FALTA REVISAR MÁS ERRORES
+* 12-08-2026 2:54 AM
+* */
 
 public class AnalisisSemantico {
 

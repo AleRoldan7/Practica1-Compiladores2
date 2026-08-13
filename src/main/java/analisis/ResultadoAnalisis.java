@@ -1,6 +1,7 @@
 package analisis;
 
 import ast.NodoAST;
+import pila.EstadoPila;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -11,6 +12,8 @@ public class ResultadoAnalisis {
     private final List<String> tokensReconocidos = new ArrayList<>();
     private final List<String> errores = new ArrayList<>();
     private NodoAST arbolAST;
+    private List<EstadoPila> estadosPila = new ArrayList<>();
+
 
     public boolean isCorrecto() {
         return correcto;
@@ -43,5 +46,13 @@ public class ResultadoAnalisis {
 
     public void setArbolAST(NodoAST arbolAST) {
         this.arbolAST = arbolAST;
+    }
+
+    public List<EstadoPila> getEstadosPila() {
+        return estadosPila;
+    }
+
+    public void setEstadosPila(List<EstadoPila> estadosPila) {
+        this.estadosPila = estadosPila;
     }
 }

@@ -3,8 +3,8 @@ package enums;
 public enum TipoNodo {
 
     PROGRAMA,
-    /*SECCIONES*/
 
+    /*SECCIONES*/
     SECCION_VARIABLES,
     SECCION_FUNCIONES,
     SECCION_MAIN,
@@ -55,7 +55,6 @@ public enum TipoNodo {
     CICLO_PER,
     INTERRUMPIR,
     CONTINUAR,
-
 
     /*TIPOS DATOS*/
     ENTERO,

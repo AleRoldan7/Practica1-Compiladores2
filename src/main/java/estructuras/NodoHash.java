@@ -1,6 +1,5 @@
-package tabla.simbolos;
+package estructuras;
 
-import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.Setter;
 

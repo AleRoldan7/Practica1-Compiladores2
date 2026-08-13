@@ -10,8 +10,11 @@ import org.antlr.v4.runtime.CommonTokenStream;
 import org.antlr.v4.runtime.Token;
 import org.antlr.v4.runtime.tree.ParseTree;
 import org.antlr.v4.runtime.tree.ParseTreeWalker;
+import pila.EstadoPila;
+import pila.RegistroPila;
 import semantico.AnalisisSemantico;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class CompilarCodigo {
@@ -47,7 +50,17 @@ public class CompilarCodigo {
         GramaticaCodexLatinusParser parser = new GramaticaCodexLatinusParser(tokens);
         parser.removeErrorListeners();
         parser.addErrorListener(recolector);
+
+        RegistroPila registroPila = new RegistroPila(parser);
+        parser.addParseListener(registroPila);
         ParseTree parseTree = parser.program();
+
+        if (parser.getNumberOfSyntaxErrors() == 0) {
+            registroPila.registrarAccept();
+        }
+
+        List<EstadoPila> estadosPila = registroPila.getEstadosPila();
+        resultado.setEstadosPila(estadosPila);
 
         if (resultado.isCorrecto()) {
             NodoAST raiz = new ArbolAST().visit(parseTree);

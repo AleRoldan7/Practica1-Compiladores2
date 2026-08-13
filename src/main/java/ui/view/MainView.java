@@ -17,11 +17,7 @@ import javafx.scene.paint.Color;
 import javafx.stage.FileChooser;
 import org.fxmisc.richtext.CodeArea;
 import org.fxmisc.richtext.LineNumberFactory;
-import ui.button_option.ASTView;
-import ui.button_option.ArchivoView;
-import ui.button_option.CompilarView;
-import ui.button_option.TablaSimbolosView;
-import ui.button_option.TraductorView;
+import ui.button_option.*;
 import utils.SintaxColoreado;
 
 import java.io.File;
@@ -220,6 +216,10 @@ public class MainView extends BorderPane {
 
         buttonImagen.setOnAction(
                 e -> elegirImagen()
+        );
+
+        buttonPila.setOnAction(
+                e -> mostrarPila()
         );
 
 
@@ -607,6 +607,15 @@ public class MainView extends BorderPane {
         mostrarVista(vistaAST);
     }
 
+    private void mostrarPila() {
+        if (ultimoResultado == null || ultimoResultado.getEstadosPila() == null
+                || ultimoResultado.getEstadosPila().isEmpty()) {
+            mostrarVista(new Label("Compila un programa para ver la pila de llamadas"));
+            return;
+        }
+        PilaView vistaPila = new PilaView(ultimoResultado.getEstadosPila());
+        mostrarVista(vistaPila);
+    }
 
     private void mostrarVista(
             Node node
