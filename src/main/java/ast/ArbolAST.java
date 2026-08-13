@@ -544,7 +544,7 @@ public class ArbolAST extends GramaticaCodexLatinusBaseVisitor<NodoAST> {
             case "decimalis" -> TipoDato.DECIMALIS;
             case "textum" -> TipoDato.TEXTUM;
             case "littera" -> TipoDato.LITTERA;
-            case "booleano" -> TipoDato.BOOLEANO;
+            case "bool" -> TipoDato.BOOLEANO;
             default -> TipoDato.ERROR;
         };
     }

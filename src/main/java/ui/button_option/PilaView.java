@@ -94,7 +94,6 @@ public class PilaView extends BorderPane {
             contenedorPila.getChildren().add(crearCajaRegla(pila.get(i), i == 0));
         }
 
-        // Log acumulado hasta el paso actual
         StringBuilder texto = new StringBuilder();
         for (int i = 0; i <= indicePile; i++) {
             EstadoPila e = estadosPila.get(i);

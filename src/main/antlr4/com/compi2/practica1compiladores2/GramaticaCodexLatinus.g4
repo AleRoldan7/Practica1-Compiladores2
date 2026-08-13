@@ -31,7 +31,7 @@ declaracionStruct:
     ;
 
 contenidoStruct:
-    ESTO ID DOSPUNTOS tipo
+    ESTO ID DOSPUNTOS tipo*
     | SERIES ID DOSPUNTOS tipo
     ;
 
@@ -45,8 +45,7 @@ tipoDato:
     | DECIMALIS
     | TEXTUM
     | LITTERA
-    | VERUM
-    | FALSUS
+    | BOOL
     ;
 
 
@@ -272,6 +271,7 @@ NUMEROS: 'numerus';
 TEXTUM: 'textum';
 DECIMALIS: 'decimalis';
 LITTERA: 'littera';
+BOOL: 'bool';
 
 /*BOOLEANOS*/
 VERUM: 'verum';
