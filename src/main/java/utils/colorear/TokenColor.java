@@ -1,4 +1,4 @@
-package utils;
+package utils.colorear;
 
 import lombok.Getter;
 import lombok.Setter;

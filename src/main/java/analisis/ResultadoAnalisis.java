@@ -2,6 +2,7 @@ package analisis;
 
 import ast.NodoAST;
 import pila.EstadoPila;
+import tabla.simbolos.TablaSimbolos;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -13,6 +14,7 @@ public class ResultadoAnalisis {
     private final List<String> errores = new ArrayList<>();
     private NodoAST arbolAST;
     private List<EstadoPila> estadosPila = new ArrayList<>();
+    private TablaSimbolos tablaSimbolos;
 
 
     public boolean isCorrecto() {
@@ -54,5 +56,13 @@ public class ResultadoAnalisis {
 
     public void setEstadosPila(List<EstadoPila> estadosPila) {
         this.estadosPila = estadosPila;
+    }
+
+    public TablaSimbolos getTablaSimbolos() {
+        return tablaSimbolos;
+    }
+
+    public void setTablaSimbolos(TablaSimbolos tablaSimbolos) {
+        this.tablaSimbolos = tablaSimbolos;
     }
 }

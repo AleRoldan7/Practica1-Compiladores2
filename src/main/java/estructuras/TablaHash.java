@@ -1,5 +1,8 @@
 package estructuras;
 
+import java.util.ArrayList;
+import java.util.List;
+
 public class TablaHash<T> {
 
     private static final int CAPACIDAD = 16;
@@ -67,5 +70,16 @@ public class TablaHash<T> {
         return size;
     }
 
+    public List<T> listarValores() {
+        List<T> resultado = new ArrayList<>();
+        for (int i = 0; i < buckets.length; i++) {
+            NodoHash<T> actual = getBucket(i);
+            while (actual != null) {
+                resultado.add(actual.getValor());
+                actual = actual.getSiguiente();
+            }
+        }
+        return resultado;
+    }
 
 }

@@ -1,4 +1,4 @@
-package utils;
+package utils.colorear;
 
 import com.compi2.practica1compiladores2.GramaticaCodexLatinusLexer;
 import org.antlr.v4.runtime.CharStream;

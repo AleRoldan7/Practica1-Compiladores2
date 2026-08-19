@@ -13,6 +13,8 @@ module com.compi2.practica1compiladores2 {
     requires org.antlr.antlr4.runtime;
     requires static lombok;
     requires org.fxmisc.richtext;
+    requires jdk.jfr;
+    requires java.desktop;
 
     opens com.compi2.practica1compiladores2 to javafx.fxml;
     exports com.compi2.practica1compiladores2;

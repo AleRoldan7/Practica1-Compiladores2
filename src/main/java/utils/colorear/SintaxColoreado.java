@@ -1,4 +1,4 @@
-package utils;
+package utils.colorear;
 
 import javafx.animation.PauseTransition;
 import javafx.concurrent.Task;

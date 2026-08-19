@@ -27,11 +27,11 @@ declaracionVariable:
     ;
 
 declaracionStruct:
-    STRUCT ID LLAVE_ABRE contenidoStruct (COMA contenidoStruct)* LLAVE_CIERRA FINIS PUNTO_COMA
+    STRUCT ID LLAVE_ABRE contenidoStruct ((COMA | PUNTO_COMA) contenidoStruct)* (COMA | PUNTO_COMA)? LLAVE_CIERRA FINIS PUNTO_COMA
     ;
 
 contenidoStruct:
-    ESTO ID DOSPUNTOS tipo*
+    ESTO ID DOSPUNTOS tipo
     | SERIES ID DOSPUNTOS tipo
     ;
 
@@ -138,11 +138,11 @@ condicional:
     ;
 
 cicloDum:
-    DUM PARENTESIS_ABRE expresion PARENTESIS_CIERRA LLAVE_ABRE sentencia LLAVE_CIERRA
+    DUM PARENTESIS_ABRE expresion PARENTESIS_CIERRA LLAVE_ABRE sentencia* LLAVE_CIERRA FINIS PUNTO_COMA
     ;
 
 cicloFacere:
-    FACERE LLAVE_ABRE sentencia LLAVE_CIERRA DUM PARENTESIS_ABRE expresion PARENTESIS_CIERRA PUNTO_COMA
+    FACERE LLAVE_ABRE sentencia* LLAVE_CIERRA DUM PARENTESIS_ABRE expresion PARENTESIS_CIERRA PUNTO_COMA
     ;
 
 cicloPer:

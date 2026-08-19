@@ -4,9 +4,8 @@ import ast.NodoAST;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
-import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.StackPane;
-import utils.GraficadorAST;
+import utils.graficar.GraficadorAST;
 
 
 public class ASTView extends StackPane {

@@ -1,4 +1,4 @@
-package utils;
+package utils.colorear;
 
 import org.fxmisc.richtext.model.StyleSpans;
 import org.fxmisc.richtext.model.StyleSpansBuilder;

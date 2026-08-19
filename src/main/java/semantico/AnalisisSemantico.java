@@ -12,14 +12,14 @@ import static enums.TipoDato.DECIMALIS;
 
 
 /*FALTA VALIDACION DE CONCATENACIONES POR EL MOMENTO FUE LO QUE NO FUNCIONO, FALTA REVISAR MÁS ERRORES
-* 12-08-2026 2:54 AM
-* */
+ * 12-08-2026 2:54 AM
+ * */
 
 public class AnalisisSemantico {
 
     /*TABLA SIMBOLOS*/
     //private TablaSImbolos tablaSImbolos = new TablaSImbolos();
-    private List<String>  errores = new ArrayList<>();
+    private List<String> errores = new ArrayList<>();
     private TipoDato tipoRetorno;
 
     private TablaSimbolos tabla = new TablaSimbolos();
@@ -36,11 +36,9 @@ public class AnalisisSemantico {
 
     private void visitar(NodoAST nodo) {
         switch (nodo.getTipo()) {
-            case PROGRAMA, SECCION_VARIABLES, SECCION_MAIN ->
-                    visitarHijos(nodo);
+            case PROGRAMA, SECCION_VARIABLES, SECCION_MAIN -> visitarHijos(nodo);
             case SECCION_FUNCIONES -> registrarFuncionesYVisitar(nodo);
-            case DECLARACION_VARIABLE, DECLARACION_ARREGLO ->
-                    visitarDeclaracion((VariablesAST) nodo);
+            case DECLARACION_VARIABLE, DECLARACION_ARREGLO -> visitarDeclaracion((VariablesAST) nodo);
             case ASIGNACION -> visitarAsignacion((AsignacionAST) nodo);
             case CONDICIONAL -> visitarCondicional(nodo);
             case CICLO_DUM, CICLO_FACERE -> visitarCicloConCondicion(nodo);
@@ -166,8 +164,7 @@ public class AnalisisSemantico {
 
             case LLAMADA_FUNCION -> inferirTipoLlamada((FuncionesAST) nodo);
 
-            default ->
-                    TipoDato.ERROR;
+            default -> TipoDato.ERROR;
         };
     }
 
@@ -225,6 +222,7 @@ public class AnalisisSemantico {
         return false;
     }
 
+    /*
     private void visitarCondicional(NodoAST nodo) {
         for (NodoAST rama : nodo.getNodosHijos()) {
             List<NodoAST> hijosRama = rama.getNodosHijos();
@@ -241,7 +239,60 @@ public class AnalisisSemantico {
             tabla.finalizarAmbito();
         }
     }
+     */
 
+    private void visitarCondicional(NodoAST nodo) {
+        for (NodoAST rama : nodo.getNodosHijos()) {
+            List<NodoAST> hijosRama = rama.getNodosHijos();
+            int inicioSentencias = 0;
+            if (rama.getTipo() != TipoNodo.RAMA_ALITER) {
+                TipoDato tipoCondicion = inferirTipo(hijosRama.get(0));
+                if (tipoCondicion != TipoDato.BOOLEANO) {
+                    errores.add("Corrupción de Flujo: la condición debe ser estrictamente booleana (se obtuvo " + tipoCondicion + ").");
+                }
+                inicioSentencias = 1;
+            }
+            tabla.entrarAmbito();
+            for (int i = inicioSentencias; i < hijosRama.size(); i++) {
+                prohibirDeclaracionesDentroDe(hijosRama.get(i));
+                visitar(hijosRama.get(i));
+            }
+            tabla.finalizarAmbito();
+        }
+    }
+
+    private void visitarCicloConCondicion(NodoAST nodo) {
+        boolean esDum = nodo.getTipo() == TipoNodo.CICLO_DUM;
+        NodoAST condicion = nodo.getNodosHijos().get(esDum ? 0 : 1);
+        TipoDato tipoCondicion = inferirTipo(condicion);
+        if (tipoCondicion != TipoDato.BOOLEANO) {
+            errores.add("Corrupción de Flujo: la condición del ciclo debe ser booleana (se obtuvo " + tipoCondicion + ").");
+        }
+        tabla.entrarAmbito();
+        for (NodoAST hijo : nodo.getNodosHijos()) {
+            if (hijo != condicion) prohibirDeclaracionesDentroDe(hijo);
+        }
+        visitarHijos(nodo);
+        tabla.finalizarAmbito();
+    }
+
+    private void visitarCicloPer(NodoAST nodo) {
+        tabla.entrarAmbito();
+        List<NodoAST> hijos = nodo.getNodosHijos();
+        visitar(hijos.get(0));
+        TipoDato tipoCondicion = inferirTipo(hijos.get(1));
+        if (tipoCondicion != TipoDato.BOOLEANO) {
+            errores.add("Corrupción de Flujo: la condición del 'per' debe ser booleana (se obtuvo " + tipoCondicion + ").");
+        }
+        inferirTipo(hijos.get(2));
+        for (int i = 3; i < hijos.size(); i++) {
+            prohibirDeclaracionesDentroDe(hijos.get(i));
+            visitar(hijos.get(i));
+        }
+        tabla.finalizarAmbito();
+    }
+
+    /*
     private void visitarCicloConCondicion(NodoAST nodo) {
         boolean esDum = nodo.getTipo().equals(TipoNodo.CICLO_DUM);
         NodoAST condicion = nodo.getNodosHijos().get(esDum ? 0 : 1);
@@ -253,6 +304,7 @@ public class AnalisisSemantico {
         visitarHijos(nodo);
         tabla.finalizarAmbito();
     }
+
 
     private void visitarCicloPer(NodoAST nodo) {
         tabla.entrarAmbito();
@@ -266,6 +318,7 @@ public class AnalisisSemantico {
         for (int i = 3; i < hijos.size(); i++) visitar(hijos.get(i));
         tabla.finalizarAmbito();
     }
+     */
 
     private void registrarFuncionesYVisitar(
             NodoAST seccionFunciones) {
@@ -307,12 +360,44 @@ public class AnalisisSemantico {
             }
             i++;
         }
+
+        TipoDato tipoRetornoAnterior = tipoRetorno;
+        tipoRetorno = nodo.getTipoRetorno();
+
+        NodoAST cuerpo = hijos.get(i);
+        visitar(cuerpo);
+
+        List<NodoAST> sentenciasReales = cuerpo.getNodosHijos().stream()
+                .filter(n -> n.getTipo() != TipoNodo.SECCION_VARIABLES)
+                .toList();
+        boolean siempreRetorna = analizarBloque(sentenciasReales);
+
+        if (tipoRetorno != null && !siempreRetorna) {
+            errores.add("La función '" + nodo.getNombre() + "' no siempre retorna un valor en todos los caminos posibles.");
+        }
+
+        tipoRetorno = tipoRetornoAnterior;
+        tabla.finalizarAmbito();
+    }
+    /*
+    private void visitarFuncion(FuncionesAST nodo) {
+        tabla.entrarAmbito();
+        List<NodoAST> hijos = nodo.getNodosHijos();
+        int i = 0;
+        while (i < hijos.size() && hijos.get(i).getTipo() == TipoNodo.PARAMETRO) {
+            ParametrosAST parametro = (ParametrosAST) hijos.get(i);
+            if (!tabla.declarar(new Simbolo(parametro.getNombre(), parametro.getTipoDato(), false, parametro.getLinea()))) {
+                errores.add("Parámetro duplicado '" + parametro.getNombre() + "' en función '" + nodo.getNombre() + "'.");
+            }
+            i++;
+        }
         TipoDato tipoRetornoAnterior = tipoRetorno;
         tipoRetorno = nodo.getTipoRetorno();
         visitar(hijos.get(i));
         tipoRetorno = tipoRetornoAnterior;
         tabla.finalizarAmbito();
     }
+     */
 
     private void visitarReturn(NodoAST nodo) {
         TipoDato tipoExpr = inferirTipo(nodo.getNodosHijos().get(0));
@@ -339,10 +424,10 @@ public class AnalisisSemantico {
         if (argumentos.size() != info.getTiposParametros().size()) {
 
             errores.add("'" + nodo.getNombre() + "' espera " +
-                            info.getTiposParametros().size() +
-                            " argumento(s), se recibieron " +
-                            argumentos.size() +
-                            "."
+                    info.getTiposParametros().size() +
+                    " argumento(s), se recibieron " +
+                    argumentos.size() +
+                    "."
             );
 
         } else {
@@ -364,4 +449,69 @@ public class AnalisisSemantico {
 
         return tipoRetorno != null ? tipoRetorno : TipoDato.VOID;
     }
+
+    private void prohibirDeclaracionesDentroDe(NodoAST nodo) {
+        if (nodo.getTipo() == TipoNodo.DECLARACION_VARIABLE || nodo.getTipo() == TipoNodo.DECLARACION_ARREGLO) {
+            errores.add("No se pueden declarar variables dentro de estructuras de control (línea "
+                    + nodo.getLinea() + "). Las variables solo se declaran al inicio de la función.");
+        }
+        for (NodoAST hijo : nodo.getNodosHijos()) {
+            prohibirDeclaracionesDentroDe(hijo);
+        }
+    }
+
+    private boolean analizarBloque(List<NodoAST> sentencias) {
+        boolean bloqueSiempreRetorna = false;
+
+        for (NodoAST actual : sentencias) {
+            if (bloqueSiempreRetorna) {
+                errores.add("Código inalcanzable: ya se garantizó un valor de retorno antes de esta instrucción (línea "
+                        + actual.getLinea() + ").");
+                break;
+            }
+
+            switch (actual.getTipo()) {
+                case RETORNO -> bloqueSiempreRetorna = true;
+                case CONDICIONAL -> {
+                    if (todasLasRamasRetornan(actual)) {
+                        bloqueSiempreRetorna = true;
+                    }
+                }
+                case CICLO_FACERE -> {
+                    List<NodoAST> hijos = actual.getNodosHijos();
+                    List<NodoAST> cuerpo = hijos.subList(0, hijos.size() - 1);
+                    if (analizarBloque(cuerpo)) {
+                        bloqueSiempreRetorna = true;
+                    }
+                }
+                default -> {
+                }
+            }
+        }
+        return bloqueSiempreRetorna;
+    }
+
+    private boolean todasLasRamasRetornan(NodoAST condicional) {
+        boolean tieneRamaAliterFinal = false;
+
+        for (NodoAST rama : condicional.getNodosHijos()) {
+            List<NodoAST> hijosRama = rama.getNodosHijos();
+            List<NodoAST> sentenciasRama = (rama.getTipo() == TipoNodo.RAMA_ALITER)
+                    ? hijosRama
+                    : hijosRama.subList(1, hijosRama.size());
+
+            if (rama.getTipo() == TipoNodo.RAMA_ALITER) {
+                tieneRamaAliterFinal = true;
+            }
+            if (!analizarBloque(sentenciasRama)) {
+                return false;
+            }
+        }
+        return tieneRamaAliterFinal;
+    }
+
+    public TablaSimbolos getTablaSimbolos() {
+        return tabla;
+    }
+
 }

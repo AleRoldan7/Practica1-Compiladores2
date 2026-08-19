@@ -332,14 +332,14 @@ public class ArbolAST extends GramaticaCodexLatinusBaseVisitor<NodoAST> {
     public NodoAST visitCicloDum(GramaticaCodexLatinusParser.CicloDumContext ctx) {
         CiclosAST nodo = new CiclosAST(TipoNodo.CICLO_DUM);
         nodo.agregarNodoHijo(visit(ctx.expresion()));
-        nodo.agregarNodoHijo(visit(ctx.sentencia()));
+        for (var s : ctx.sentencia()) nodo.agregarNodoHijo(visit(s));
         return nodo;
     }
 
     @Override
     public NodoAST visitCicloFacere(GramaticaCodexLatinusParser.CicloFacereContext ctx) {
         CiclosAST nodo = new CiclosAST(TipoNodo.CICLO_FACERE);
-        nodo.agregarNodoHijo(visit(ctx.sentencia()));
+        for (var s : ctx.sentencia()) nodo.agregarNodoHijo(visit(s));
         nodo.agregarNodoHijo(visit(ctx.expresion()));
         return nodo;
     }

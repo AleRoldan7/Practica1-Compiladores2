@@ -1,18 +1,88 @@
 package ui.button_option;
 
+import ast.NodoAST;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.scene.control.Button;
 import javafx.scene.control.TextArea;
-import javafx.scene.layout.VBox;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.HBox;
+import javafx.stage.FileChooser;
+import utils.traductor.TraductorPigLatin;
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
 
-public class TraductorView extends VBox {
+public class TraductorView extends BorderPane {
 
-    public TraductorView(){
+    private final TextArea areaTraduccion = new TextArea();
+    private String textoTraducido = "";
 
-        TextArea salida = new TextArea();
-
-        salida.setPromptText("Código PigLatin");
-
-        getChildren().add(salida);
-
+    public TraductorView() {
+        crearUi();
     }
 
+    private void crearUi() {
+        setPadding(new Insets(16));
+
+        areaTraduccion.setEditable(false);
+        areaTraduccion.setWrapText(true);
+        areaTraduccion.setStyle(
+                "-fx-font-family: 'Consolas', 'Courier New', monospace;" +
+                        "-fx-font-size: 13px;"
+        );
+        setCenter(areaTraduccion);
+
+        Button btnDescargar = new Button("Descargar .txt");
+        btnDescargar.setOnAction(e -> descargar());
+
+        HBox controles = new HBox(10, btnDescargar);
+        controles.setAlignment(Pos.CENTER_RIGHT);
+        controles.setPadding(new Insets(10, 0, 0, 0));
+        setBottom(controles);
+
+        areaTraduccion.setText("Compila un programa correcto para ver la traducción a PigLatin.");
+    }
+
+    public void actualizar(NodoAST raiz) {
+        if (raiz == null) {
+            areaTraduccion.setText("No hay AST disponible. Compila primero un programa sin errores.");
+            return;
+        }
+        TraductorPigLatin traductor = new TraductorPigLatin();
+        textoTraducido = traductor.traducir(raiz);
+        areaTraduccion.setText(textoTraducido);
+    }
+
+    private void descargar() {
+        if (textoTraducido.isBlank()) return;
+
+        FileChooser selector = new FileChooser();
+        selector.setTitle("Guardar traducción PigLatin");
+        selector.setInitialFileName("traduccion_piglatin.txt");
+        selector.getExtensionFilters().add(
+                new FileChooser.ExtensionFilter("Texto", "*.txt")
+        );
+
+        File archivo = selector.showSaveDialog(getScene() != null ? getScene().getWindow() : null);
+        if (archivo == null) return;
+
+        try {
+            Files.writeString(archivo.toPath(), textoTraducido);
+        } catch (IOException ex) {
+            areaTraduccion.setText("Error al guardar: " + ex.getMessage());
+        }
+    }
+
+    public TextArea getAreaTraduccion() {
+        return areaTraduccion;
+    }
+
+    public String getTextoTraducido() {
+        return textoTraducido;
+    }
+
+    public void setTextoTraducido(String textoTraducido) {
+        this.textoTraducido = textoTraducido;
+    }
 }

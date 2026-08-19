@@ -72,6 +72,7 @@ public class CompilarCodigo {
 
             AnalisisSemantico analizador = new AnalisisSemantico();
             List<String> erroresSemanticos = analizador.analizar(raiz);
+            resultado.setTablaSimbolos(analizador.getTablaSimbolos());
             for (String error : erroresSemanticos) {
                 resultado.agregarError(error);
             }

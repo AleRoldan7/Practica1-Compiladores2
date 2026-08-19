@@ -18,7 +18,7 @@ import javafx.stage.FileChooser;
 import org.fxmisc.richtext.CodeArea;
 import org.fxmisc.richtext.LineNumberFactory;
 import ui.button_option.*;
-import utils.SintaxColoreado;
+import utils.colorear.SintaxColoreado;
 
 import java.io.File;
 import java.util.List;
@@ -36,6 +36,7 @@ public class MainView extends BorderPane {
     private Label insigniaEstado;
 
     private ResultadoAnalisis ultimoResultado;
+    private String ultimaTraduccionPigLatin = "";
 
     private SintaxColoreado sintaxColoreado;
 
@@ -191,7 +192,7 @@ public class MainView extends BorderPane {
 
 
         buttonArchivo.setOnAction(
-                e -> mostrarVista(new ArchivoView())
+                e -> mostrarVista(new ArchivoView(this::getCodigo, this::setCodigoEnEditor, this::getUltimaTraduccionPigLatin))
         );
 
         buttonCompilar.setOnAction(
@@ -207,11 +208,11 @@ public class MainView extends BorderPane {
         );
 
         buttonSimbolos.setOnAction(
-                e -> mostrarVista(new TablaSimbolosView())
+                e -> mostrarSimbolos()
         );
 
         buttonTraducir.setOnAction(
-                e -> mostrarVista(new TraductorView())
+                e -> mostrarTraduccion()
         );
 
         buttonImagen.setOnAction(
@@ -617,6 +618,33 @@ public class MainView extends BorderPane {
         mostrarVista(vistaPila);
     }
 
+    /*
+    private void mostrarTraduccion() {
+        TraductorView vista = new TraductorView();
+        if (ultimoResultado != null && ultimoResultado.isCorrecto()) {
+            vista.actualizar(ultimoResultado.getArbolAST());
+        }
+        mostrarVista(vista);
+    }
+     */
+
+    private void mostrarTraduccion() {
+        TraductorView vista = new TraductorView();
+        if (ultimoResultado != null && ultimoResultado.isCorrecto()) {
+            vista.actualizar(ultimoResultado.getArbolAST());
+            ultimaTraduccionPigLatin = vista.getTextoTraducido();
+        }
+        mostrarVista(vista);
+    }
+
+    private void mostrarSimbolos() {
+        TablaSimbolosView vista = new TablaSimbolosView();
+        if (ultimoResultado != null && ultimoResultado.isCorrecto()) {
+            vista.actualizar(ultimoResultado.getTablaSimbolos());
+        }
+        mostrarVista(vista);
+    }
+
     private void mostrarVista(
             Node node
     ) {
@@ -820,5 +848,13 @@ public class MainView extends BorderPane {
     public String getCodigo() {
 
         return editor.getText();
+    }
+
+    public void setCodigoEnEditor(String texto) {
+        editor.replaceText(texto);
+    }
+
+    public String getUltimaTraduccionPigLatin() {
+        return ultimaTraduccionPigLatin;
     }
 }
