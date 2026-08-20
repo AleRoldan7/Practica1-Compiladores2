@@ -81,7 +81,6 @@ public class TraductorPigLatin {
         for (NodoAST hijo : nodo.getNodosHijos()) visitar(hijo);
     }
 
-    // --- Traducciones puntuales ya definidas con certeza ---
 
     /*
     private void traducirDeclaracionVariable(VariablesAST nodo) {

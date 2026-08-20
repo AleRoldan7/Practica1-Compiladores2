@@ -141,8 +141,8 @@ public class MainView extends BorderPane {
         );
 
 
-        MenuButton buttonArchivo =
-                new MenuButton("Archivo");
+        Button buttonArchivo =
+                new Button("Archivo");
 
         MenuItem abrir =
                 new MenuItem("Abrir");
@@ -153,11 +153,7 @@ public class MainView extends BorderPane {
         MenuItem descargar =
                 new MenuItem("Descargar");
 
-        buttonArchivo.getItems().addAll(
-                abrir,
-                guardar,
-                descargar
-        );
+
 
         Button buttonCompilar =
                 new Button("Compilar");

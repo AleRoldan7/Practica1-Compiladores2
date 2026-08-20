@@ -19,8 +19,8 @@ public class TipoFuncion {
     */
 
     private String nombre;
-    private TipoDato tipoRetorno;      // null o un tipo especial si es "procedimiento" sin retorno
-    private List<TipoDato> tiposParametros; // tipos de los parámetros, en orden
+    private TipoDato tipoRetorno;
+    private List<TipoDato> tiposParametros;
     private int linea;
     private int columna;
 

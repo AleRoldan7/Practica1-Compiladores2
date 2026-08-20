@@ -236,6 +236,10 @@ listaArgumentos:
 
 WS: [ \t\n\r]+ -> skip;
 
+/*COMENTARIOS*/
+COMENTARIO_LINEA: '//' ~[\r\n]* -> skip;
+COMENTARIO_BLOQUE: '#' .*? '#' -> skip;
+
 /*SUMA Y RESTA ABREVIADOS*/
 INCREMENTO: '++';
 DECREMENTO: '--';
