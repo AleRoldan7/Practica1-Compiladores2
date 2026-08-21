@@ -24,6 +24,7 @@ public class NodoAST {
     public NodoAST(TipoNodo tipo, String valor) {
         this(tipo);
         this.valor = valor;
+
     }
 
     public void agregarNodoHijo(NodoAST nodoHijo) {
@@ -60,5 +61,22 @@ public class NodoAST {
         }
         return stringBuilder.toString();
     }
+
+    public int getLinea() {
+        return linea;
+    }
+
+    public void setLinea(int linea) {
+        this.linea = linea;
+    }
+
+    public int getColumna() {
+        return columna;
+    }
+
+    public void setColumna(int columna) {
+        this.columna = columna;
+    }
+
 
 }

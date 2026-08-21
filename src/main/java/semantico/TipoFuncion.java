@@ -12,22 +12,22 @@ import java.util.List;
 @AllArgsConstructor
 public class TipoFuncion {
 
-    /*
-    private String nombre;
-    private String tipoRetorno;
-    private List<TipoDato> parametros;
-    */
-
     private String nombre;
     private TipoDato tipoRetorno;
+    private String nombreTipoRetorno;
     private List<TipoDato> tiposParametros;
     private int linea;
     private int columna;
 
-    public TipoFuncion(String nombre, TipoDato tipoRetorno,  List<TipoDato> tiposParametros) {
+    public TipoFuncion(String nombre, TipoDato tipoRetorno,  String nombreTipoRetorno, List<TipoDato> tiposParametros) {
         this.nombre = nombre;
         this.tipoRetorno = tipoRetorno;
+        this.nombreTipoRetorno = nombreTipoRetorno;
         this.tiposParametros = tiposParametros;
     }
 
+    @Override
+    public String toString() {
+       return nombre;
+    }
 }

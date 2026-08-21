@@ -23,4 +23,10 @@ public class ParametrosAST extends NodoAST{
     public TipoDato getTipoDato() {
         return tipoDato;
     }
+
+    @Override
+    public String getEtiquetaNodo() {
+        String base = nombre + ":" + tipoDato;
+        return base;
+    }
 }

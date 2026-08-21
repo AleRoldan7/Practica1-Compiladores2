@@ -23,7 +23,7 @@ declaracion:
     ;
 
 declaracionVariable:
-    ESTO ID DOSPUNTOS tipoDato (expresion)? PUNTO_COMA
+    ESTO ID DOSPUNTOS tipo (expresion | inicializacionStruct)? PUNTO_COMA?
     ;
 
 declaracionStruct:
@@ -50,20 +50,25 @@ tipoDato:
 
 
 declaracionArreglo:
-    SERIES ID CORCHETE_ABRE ENTERO CORCHETE_CIERRA DOSPUNTOS tipo (LLAVE_ABRE listaArgumentos? LLAVE_CIERRA)? PUNTO_COMA
+    SERIES ID CORCHETE_ABRE ENTERO CORCHETE_CIERRA DOSPUNTOS tipo (LLAVE_ABRE listaValoresArreglo? LLAVE_CIERRA)? PUNTO_COMA
     ;
 
-
-declaracionVariableStruct:
-    ESTO ID DOSPUNTOS tipo (expresion | inicializacionStruct)? PUNTO_COMA
+listaValoresArreglo:
+    valorArreglo (COMA valorArreglo)*
     ;
+
+valorArreglo:
+    expresion
+    | inicializacionStruct
+    ;
+
 
 inicializacionStruct:
     LLAVE_ABRE asignacionCampo (COMA asignacionCampo)* LLAVE_CIERRA
     ;
 
 asignacionCampo:
-    ID DOSPUNTOS expresion
+    ID DOSPUNTOS (expresion | inicializacionStruct)
     ;
 
 /*SINTAXIS SECCION FUNCIONES*/
@@ -82,7 +87,7 @@ funcionSinRetorno:
     ;
 
 funcionRetorno:
-    RATIO tipoDato ID PARENTESIS_ABRE parametros? PARENTESIS_CIERRA
+    RATIO tipo ID PARENTESIS_ABRE parametros? PARENTESIS_CIERRA
     LLAVE_ABRE bloqueFuncion  LLAVE_CIERRA FINIS PUNTO_COMA
     ;
 
@@ -92,6 +97,7 @@ parametros:
 
 parametro:
     ESTO ID DOSPUNTOS tipo
+    | SERIES ID DOSPUNTOS tipo
     ;
 
 bloqueFuncion:
@@ -121,8 +127,13 @@ sentencia:
     | leer
     | return
     | llamadaFuncionSentencia
+    | incrementoDecremento
     | PERGE PUNTO_COMA
     | INTERRUMPE PUNTO_COMA
+    ;
+
+incrementoDecremento:
+    ID acceso* (INCREMENTO | DECREMENTO) PUNTO_COMA
     ;
 
 
@@ -146,8 +157,18 @@ cicloFacere:
     ;
 
 cicloPer:
-     PER PARENTESIS_ABRE declaracionVariable expresion PUNTO_COMA expresion PARENTESIS_CIERRA
+     PER PARENTESIS_ABRE inicializacionPer expresion PUNTO_COMA actualizacionPer PARENTESIS_CIERRA
      LLAVE_ABRE sentencia* LLAVE_CIERRA
+    ;
+
+inicializacionPer:
+    declaracionVariable
+    | ID acceso* IGUAL expresion PUNTO_COMA
+    ;
+
+actualizacionPer:
+    ID acceso* IGUAL expresion
+    | expresion
     ;
 
 imprimir:
@@ -155,11 +176,11 @@ imprimir:
     ;
 
 leer:
-    ID? MENORLEER
+    (ID acceso*)? MENORLEER
     ;
 
 return:
-    REDDERE expresion PUNTO_COMA
+    REDDERE (expresion | inicializacionStruct) PUNTO_COMA
     ;
 
 llamadaFuncionSentencia:
@@ -185,8 +206,7 @@ expresionIgualdad:
     ;
 
 expresionRelacional:
-    expresionAditiva ((MENOR | MAYOR) expresionAditiva)*
-    | expresionAditiva ((MAYORIGUAL | MENORIGUAL) expresionAditiva)*
+    expresionAditiva ((MENOR | MAYOR | MAYORIGUAL | MENORIGUAL) expresionAditiva)*
     ;
 
 expresionAditiva:
@@ -238,7 +258,7 @@ WS: [ \t\n\r]+ -> skip;
 
 /*COMENTARIOS*/
 COMENTARIO_LINEA: '//' ~[\r\n]* -> skip;
-COMENTARIO_BLOQUE: '#' .*? '#' -> skip;
+COMENTARIO_BLOQUE: '#'+ .*? '#'+ -> skip;
 
 /*SUMA Y RESTA ABREVIADOS*/
 INCREMENTO: '++';
@@ -288,7 +308,7 @@ SECCIONMAIN: 'MAIOR';
 
 /*STRUCT*/
 STRUCT: 'structura';
-FINIS: 'finis';
+FINIS: 'finis' | 'FINIS';
 
 /*CONDICIONALES*/
 SI: 'si';
@@ -312,7 +332,7 @@ SERIES: 'series';
 DOSPUNTOS: ':';
 ID: [a-zA-Z_][a-zA-Z_0-9]*;
 ENTERO: [0-9]+;
-DECIMAL: [0-9]+([.][0-9]+)?;
+DECIMAL: [0-9]+ '.' [0-9]+;
 IGUAL: '=';
 
 /*SIGNOS*/

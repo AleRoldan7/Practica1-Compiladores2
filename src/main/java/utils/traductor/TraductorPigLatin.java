@@ -1,9 +1,6 @@
 package utils.traductor;
 
-import ast.AsignacionAST;
-import ast.FuncionesAST;
-import ast.NodoAST;
-import ast.VariablesAST;
+import ast.*;
 import enums.TipoDato;
 import enums.TipoNodo;
 
@@ -71,7 +68,8 @@ public class TraductorPigLatin {
             case CICLO_PER -> traducirCicloPer(nodo);
             case IMPRIMIR -> traducirImprimir(nodo);
             case LEER -> traducirLeer(nodo);
-
+            case INICIALIZACION_STRUCT -> traducirInicializacionStruct(nodo);
+            case ASIGNACION_STRUCT -> traducirAsignacionStruct(nodo);
             default -> visitarHijos(nodo);
 
         }
@@ -97,11 +95,7 @@ public class TraductorPigLatin {
 
     private void traducirDeclaracionVariable(VariablesAST nodo) {
 
-        escribirIndentado(
-                traducirTipo(nodo.getTipoDato())
-                        + " "
-                        + traducirPalabra(nodo.getNombreVariable())
-        );
+        escribirIndentado(traducirTipo(nodo.getTipoDato()) + " " + traducirPalabra(nodo.getNombreVariable()));
 
         if (!nodo.getNodosHijos().isEmpty()) {
             escribir(" = ");
@@ -119,11 +113,7 @@ public class TraductorPigLatin {
 
     private void traducirDeclaracionArreglo(VariablesAST nodo) {
 
-        escribirIndentado(
-                traducirTipo(nodo.getTipoDato())
-                        + " "
-                        + traducirPalabra(nodo.getNombreVariable())
-        );
+        escribirIndentado(traducirTipo(nodo.getTipoDato()) + " " + traducirPalabra(nodo.getNombreVariable()));
 
         escribir("[");
 
@@ -240,9 +230,82 @@ public class TraductorPigLatin {
         escribir(";\n");
     }
      */
-
-    private void traducirFuncion(FuncionesAST nodo) {
+/*
+   private void traducirFuncion(FuncionesAST nodo) {
         escribirIndentado( traducirPalabra(nodo.getNombre()));
+    }
+*/
+    private void traducirFuncion(FuncionesAST nodo) {
+
+        escribirIndentado(
+                traducirTipoRetorno(nodo)
+        );
+
+        escribir(" ");
+
+        escribir(
+                traducirPalabra(nodo.getNombre())
+        );
+
+        escribir("(");
+
+        boolean primero = true;
+
+        // Parámetros
+        for (NodoAST hijo : nodo.getNodosHijos()) {
+
+            if (hijo instanceof ParametrosAST parametro) {
+
+                if (!primero) {
+                    escribir(", ");
+                }
+
+                traducirParametro(parametro);
+
+                primero = false;
+            }
+        }
+
+        escribir(") {\n");
+
+        indice++;
+
+        // Contenido de la función
+        for (NodoAST hijo : nodo.getNodosHijos()) {
+
+            // El bloque de la función también tiene TipoNodo.FUNCION
+            if (hijo.getTipo() == TipoNodo.FUNCION) {
+                visitarHijos(hijo);
+            }
+        }
+
+        indice--;
+
+        escribirLinea("}");
+    }
+    private void traducirParametro(ParametrosAST parametro) {
+
+        escribir(
+                traducirTipo(parametro.getTipoDato())
+        );
+
+        escribir(" ");
+
+        escribir(
+                traducirPalabra(parametro.getNombre())
+        );
+    }
+
+    private String traducirTipoRetorno(FuncionesAST nodo) {
+
+        if (nodo.getTipoRetorno() == TipoDato.STRUCTURA) {
+
+            return traducirPalabra(
+                    nodo.getNombreTipoRetorno()
+            );
+        }
+
+        return traducirTipo(nodo.getTipoRetorno());
     }
 
     private String traducirLlamada(FuncionesAST nodo) {
@@ -251,13 +314,13 @@ public class TraductorPigLatin {
 
 
     private void traducirImprimir(NodoAST nodo) {
-        escribirIndentado(DiccionarioPigLatin.traducirFuncionEspecial("imprimir") + "(");
-        escribir(");\n");
+        escribirIndentado(DiccionarioPigLatin.traducirFuncionEspecial("imprimir"));
+        escribir("; \n");
     }
 
     private void traducirLeer(NodoAST nodo) {
-        escribirIndentado(DiccionarioPigLatin.traducirFuncionEspecial("leer") + "(");
-        escribir(");\n");
+        escribirIndentado(DiccionarioPigLatin.traducirFuncionEspecial("leer") );
+        escribir(";\n");
     }
 
 
@@ -521,6 +584,37 @@ public class TraductorPigLatin {
                         variable.getNodosHijos().get(0)
                 );
             }
+        }
+    }
+
+    private void traducirInicializacionStruct(NodoAST nodo) {
+
+        escribir("{ ");
+
+        for (int i = 0; i < nodo.getNodosHijos().size(); i++) {
+
+            if (i > 0) {
+                escribir(", ");
+            }
+
+            visitar(nodo.getNodosHijos().get(i));
+        }
+
+        escribir(" }");
+    }
+
+    private void traducirAsignacionStruct(NodoAST nodo) {
+
+        EstructurasAST asignacion = (EstructurasAST) nodo;
+
+        escribir(
+                traducirPalabra(asignacion.getNombre())
+        );
+
+        escribir(": ");
+
+        if (!asignacion.getNodosHijos().isEmpty()) {
+            visitar(asignacion.getNodosHijos().get(0));
         }
     }
 }

@@ -8,15 +8,20 @@ import org.antlr.v4.runtime.ParserRuleContext;
 import org.antlr.v4.runtime.tree.ParseTree;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import static enums.TipoNodo.PROGRAMA;
 
 public class ArbolAST extends GramaticaCodexLatinusBaseVisitor<NodoAST> {
 
+    private final Set<String> estructurasDeclaradas = new HashSet<>();
+
     @Override
     public NodoAST visitProgram(GramaticaCodexLatinusParser.ProgramContext ctx) {
         NodoAST nodo = new SeccionesAST(PROGRAMA);
+        establecerPosicion(nodo, ctx);
         if (ctx.seccionVariables() != null) nodo.agregarNodoHijo(visit(ctx.seccionVariables()));
         if (ctx.seccionFunciones() != null) nodo.agregarNodoHijo(visit(ctx.seccionFunciones()));
         nodo.agregarNodoHijo(visit(ctx.seccionMain()));
@@ -26,6 +31,7 @@ public class ArbolAST extends GramaticaCodexLatinusBaseVisitor<NodoAST> {
     @Override
     public NodoAST visitSeccionVariables(GramaticaCodexLatinusParser.SeccionVariablesContext ctx) {
         NodoAST nodo = new SeccionesAST(TipoNodo.SECCION_VARIABLES);
+        establecerPosicion(nodo, ctx);
         for (var d : ctx.declaracion()) nodo.agregarNodoHijo(visit(d));
         return nodo;
     }
@@ -40,6 +46,7 @@ public class ArbolAST extends GramaticaCodexLatinusBaseVisitor<NodoAST> {
     @Override
     public NodoAST visitSeccionFunciones(GramaticaCodexLatinusParser.SeccionFuncionesContext ctx) {
         NodoAST nodo = new SeccionesAST(TipoNodo.SECCION_FUNCIONES);
+        establecerPosicion(nodo, ctx);
         for (var f : ctx.funcion()) nodo.agregarNodoHijo(visit(f));
         return nodo;
     }
@@ -47,6 +54,7 @@ public class ArbolAST extends GramaticaCodexLatinusBaseVisitor<NodoAST> {
     @Override
     public NodoAST visitSeccionMain(GramaticaCodexLatinusParser.SeccionMainContext ctx) {
         NodoAST nodo = new SeccionesAST(TipoNodo.SECCION_MAIN);
+        establecerPosicion(nodo, ctx);
         for (var s : ctx.sentencia()) nodo.agregarNodoHijo(visit(s));
         return nodo;
     }
@@ -54,8 +62,9 @@ public class ArbolAST extends GramaticaCodexLatinusBaseVisitor<NodoAST> {
 
     @Override
     public NodoAST visitDeclaracionVariable(GramaticaCodexLatinusParser.DeclaracionVariableContext ctx) {
-        TipoDato tipoDato = convertirTipoDato(ctx.tipoDato().getText());
+        TipoDato tipoDato = convertirTipoDato(ctx.tipo().getText());
         VariablesAST nodo = new VariablesAST(TipoNodo.DECLARACION_VARIABLE, ctx.ID().getText(), tipoDato);
+        establecerPosicion(nodo, ctx);
         if (ctx.expresion() != null) nodo.agregarNodoHijo(visit(ctx.expresion()));
         return nodo;
     }
@@ -64,47 +73,42 @@ public class ArbolAST extends GramaticaCodexLatinusBaseVisitor<NodoAST> {
     public NodoAST visitDeclaracionArreglo(GramaticaCodexLatinusParser.DeclaracionArregloContext ctx) {
         int tamanio = Integer.parseInt(ctx.ENTERO().getText());
         TipoDato tipoDato = convertirTipoDato(ctx.tipo().getText());
-        VariablesAST nodo = new VariablesAST(TipoNodo.DECLARACION_ARREGLO, ctx.ID().getText(), tipoDato, true, tamanio);
-        if (ctx.listaArgumentos() != null) {
-            for (var arg : ctx.listaArgumentos().expresion()) nodo.agregarNodoHijo(visit(arg));
+        VariablesAST nodo = new VariablesAST(TipoNodo.DECLARACION_ARREGLO, ctx.ID().getText(), tipoDato, true, tamanio, ctx.getText());
+        establecerPosicion(nodo, ctx);
+        if (ctx.listaValoresArreglo() != null) {
+            for (var arg : ctx.listaValoresArreglo().valorArreglo()) nodo.agregarNodoHijo(visit(arg));
         }
         return nodo;
     }
 
     @Override
     public NodoAST visitDeclaracionStruct(GramaticaCodexLatinusParser.DeclaracionStructContext ctx) {
-        EstructurasAST nodo = new EstructurasAST(TipoNodo.DECLARACION_STRUCT, ctx.ID().getText());
-        for (var contenido : ctx.contenidoStruct()) nodo.agregarNodoHijo(visit(contenido));
+
+        String nombreStruct = ctx.ID().getText();
+        estructurasDeclaradas.add(nombreStruct);
+        EstructurasAST nodo = new EstructurasAST(TipoNodo.DECLARACION_STRUCT, nombreStruct);
+        establecerPosicion(nodo, ctx);
+        for (var contenido : ctx.contenidoStruct()) {
+            nodo.agregarNodoHijo(visit(contenido));
+        }
+
         return nodo;
     }
 
     @Override
-    public NodoAST visitContenidoStruct(
-            GramaticaCodexLatinusParser.ContenidoStructContext ctx) {
+    public NodoAST visitContenidoStruct(GramaticaCodexLatinusParser.ContenidoStructContext ctx) {
 
-        EstructurasAST nodo = new EstructurasAST(
-                TipoNodo.CUERPO_STRUCT,
-                ctx.ID().getText()
-        );
-
-        TipoDato tipoCampo = convertirTipoDato(
-                ctx.tipo().getText()
-        );
-
-        nodo.agregarNodoHijo(
-                new TiposDatosAST(
-                        TipoNodo.TIPO_DATO,
-                        ctx.tipo().getText(),
-                        tipoCampo
-                )
-        );
-
+        TipoDato tipoCampo = convertirTipoDato(ctx.tipo().getText());
+        ParametrosAST nodo = new ParametrosAST(ctx.ID().getText(), tipoCampo);
+        establecerPosicion(nodo, ctx);
         return nodo;
     }
 
     @Override
     public NodoAST visitInicializacionStruct(GramaticaCodexLatinusParser.InicializacionStructContext ctx) {
         EstructurasAST nodo = new EstructurasAST(TipoNodo.INICIALIZACION_STRUCT, null);
+        establecerPosicion(nodo, ctx);
+        establecerPosicion(nodo, ctx);
         for (var campo : ctx.asignacionCampo()) nodo.agregarNodoHijo(visit(campo));
         return nodo;
     }
@@ -112,7 +116,12 @@ public class ArbolAST extends GramaticaCodexLatinusBaseVisitor<NodoAST> {
     @Override
     public NodoAST visitAsignacionCampo(GramaticaCodexLatinusParser.AsignacionCampoContext ctx) {
         EstructurasAST nodo = new EstructurasAST(TipoNodo.ASIGNACION_STRUCT, ctx.ID().getText());
-        nodo.agregarNodoHijo(visit(ctx.expresion()));
+        establecerPosicion(nodo, ctx);
+        if (ctx.expresion() != null) {
+            nodo.agregarNodoHijo(visit(ctx.expresion()));
+        } else {
+            nodo.agregarNodoHijo(visit(ctx.inicializacionStruct()));
+        }
         return nodo;
     }
 
@@ -123,8 +132,7 @@ public class ArbolAST extends GramaticaCodexLatinusBaseVisitor<NodoAST> {
     }
 
     @Override
-    public NodoAST visitFuncionSinRetorno(
-            GramaticaCodexLatinusParser.FuncionSinRetornoContext ctx) {
+    public NodoAST visitFuncionSinRetorno(GramaticaCodexLatinusParser.FuncionSinRetornoContext ctx) {
 
         List<TipoDato> parametros = new ArrayList<>();
 
@@ -132,20 +140,12 @@ public class ArbolAST extends GramaticaCodexLatinusBaseVisitor<NodoAST> {
 
             for (var p : ctx.parametros().parametro()) {
 
-                parametros.add(
-                        convertirTipoDato(
-                                p.tipo().getText()
-                        )
-                );
+                parametros.add(convertirTipoDato(p.tipo().getText()));
             }
         }
 
-        FuncionesAST nodo = new FuncionesAST(
-                TipoNodo.FUNCION,
-                ctx.ID().getText(),
-                TipoDato.VOID,
-                parametros
-        );
+        FuncionesAST nodo = new FuncionesAST(TipoNodo.FUNCION, ctx.ID().getText(), TipoDato.VOID, parametros, null);
+        establecerPosicion(nodo, ctx);
 
         if (ctx.parametros() != null) {
 
@@ -155,16 +155,13 @@ public class ArbolAST extends GramaticaCodexLatinusBaseVisitor<NodoAST> {
             }
         }
 
-        nodo.agregarNodoHijo(
-                visit(ctx.bloqueFuncion())
-        );
+        nodo.agregarNodoHijo(visit(ctx.bloqueFuncion()));
 
         return nodo;
     }
 
     @Override
-    public NodoAST visitFuncionRetorno(
-            GramaticaCodexLatinusParser.FuncionRetornoContext ctx) {
+    public NodoAST visitFuncionRetorno(GramaticaCodexLatinusParser.FuncionRetornoContext ctx) {
 
         List<TipoDato> parametros = new ArrayList<>();
 
@@ -172,25 +169,23 @@ public class ArbolAST extends GramaticaCodexLatinusBaseVisitor<NodoAST> {
 
             for (var p : ctx.parametros().parametro()) {
 
-                parametros.add(
-                        convertirTipoDato(
-                                p.tipo().getText()
-                        )
-                );
+                parametros.add(convertirTipoDato(p.tipo().getText()));
             }
         }
 
-        TipoDato tipoRetorno =
-                convertirTipoDato(
-                        ctx.tipoDato().getText()
-                );
+        String textoTipoRetorno = ctx.tipo().getText();
 
-        FuncionesAST nodo = new FuncionesAST(
-                TipoNodo.FUNCION,
-                ctx.ID().getText(),
-                tipoRetorno,
-                parametros
-        );
+        TipoDato tipoRetorno = convertirTipoDato(textoTipoRetorno);
+
+        String nombreTipoRetorno = null;
+
+        if (estructurasDeclaradas.contains(textoTipoRetorno)) {
+            tipoRetorno = TipoDato.STRUCTURA;
+            nombreTipoRetorno = textoTipoRetorno;
+        }
+
+        FuncionesAST nodo = new FuncionesAST(TipoNodo.FUNCION, ctx.ID().getText(), tipoRetorno, parametros, nombreTipoRetorno);
+        establecerPosicion(nodo, ctx);
 
         if (ctx.parametros() != null) {
 
@@ -200,9 +195,7 @@ public class ArbolAST extends GramaticaCodexLatinusBaseVisitor<NodoAST> {
             }
         }
 
-        nodo.agregarNodoHijo(
-                visit(ctx.bloqueFuncion())
-        );
+        nodo.agregarNodoHijo(visit(ctx.bloqueFuncion()));
 
         return nodo;
     }
@@ -210,12 +203,15 @@ public class ArbolAST extends GramaticaCodexLatinusBaseVisitor<NodoAST> {
     @Override
     public NodoAST visitParametro(GramaticaCodexLatinusParser.ParametroContext ctx) {
         TipoDato tipoDato = convertirTipoDato(ctx.tipo().getText());
-        return new ParametrosAST(ctx.ID().getText(), tipoDato);
+        ParametrosAST nodo = new ParametrosAST(ctx.ID().getText(), tipoDato);
+        establecerPosicion(nodo, ctx);
+        return nodo;
     }
 
     @Override
     public NodoAST visitBloqueFuncion(GramaticaCodexLatinusParser.BloqueFuncionContext ctx) {
         NodoAST nodo = new NodoAST(TipoNodo.FUNCION);
+        establecerPosicion(nodo, ctx);
         if (ctx.variablesFuncion() != null) nodo.agregarNodoHijo(visit(ctx.variablesFuncion()));
         for (var s : ctx.sentencia()) nodo.agregarNodoHijo(visit(s));
         return nodo;
@@ -225,6 +221,7 @@ public class ArbolAST extends GramaticaCodexLatinusBaseVisitor<NodoAST> {
     public NodoAST visitVariablesFuncion(GramaticaCodexLatinusParser.VariablesFuncionContext ctx) {
 
         NodoAST nodo = new SeccionesAST(TipoNodo.SECCION_VARIABLES);
+        establecerPosicion(nodo, ctx);
         for (ParseTree hijo : ctx.children) {
             if (hijo instanceof GramaticaCodexLatinusParser.DeclaracionVariableContext
                     || hijo instanceof GramaticaCodexLatinusParser.DeclaracionArregloContext) {
@@ -235,24 +232,15 @@ public class ArbolAST extends GramaticaCodexLatinusBaseVisitor<NodoAST> {
     }
 
     @Override
-    public NodoAST visitLlamadaFuncion(
-            GramaticaCodexLatinusParser.LlamadaFuncionContext ctx) {
+    public NodoAST visitLlamadaFuncion(GramaticaCodexLatinusParser.LlamadaFuncionContext ctx) {
 
-        FuncionesAST nodo = new FuncionesAST(
-                TipoNodo.LLAMADA_FUNCION,
-                ctx.ID().getText(),
-                null,
-                new ArrayList<>()
-        );
+        FuncionesAST nodo = new FuncionesAST(TipoNodo.LLAMADA_FUNCION, ctx.ID().getText(), null, new ArrayList<>(), null);
+        establecerPosicion(nodo, ctx);
 
         if (ctx.listaArgumentos() != null) {
 
-            for (var arg :
-                    ctx.listaArgumentos().expresion()) {
-
-                nodo.agregarNodoHijo(
-                        visit(arg)
-                );
+            for (var arg : ctx.listaArgumentos().expresion()) {
+                nodo.agregarNodoHijo(visit(arg));
             }
         }
 
@@ -266,23 +254,19 @@ public class ArbolAST extends GramaticaCodexLatinusBaseVisitor<NodoAST> {
 
 
     @Override
-    public NodoAST visitReturn(
-            GramaticaCodexLatinusParser.ReturnContext ctx) {
+    public NodoAST visitReturn(GramaticaCodexLatinusParser.ReturnContext ctx) {
 
-        FuncionesAST nodo = new FuncionesAST(
-                TipoNodo.RETORNO,
-                null,
-                null,
-                new ArrayList<>()
-        );
+        FuncionesAST nodo = new FuncionesAST(TipoNodo.RETORNO, null, null, new ArrayList<>(), null);
+        establecerPosicion(nodo, ctx);
 
-        nodo.agregarNodoHijo(
-                visit(ctx.expresion())
-        );
+        if (ctx.expresion() != null) {
+            nodo.agregarNodoHijo(visit(ctx.expresion()));
+        } else if (ctx.inicializacionStruct() != null) {
+            nodo.agregarNodoHijo(visit(ctx.inicializacionStruct()));
+        }
 
         return nodo;
     }
-
 
     @Override
     public NodoAST visitSentencia(GramaticaCodexLatinusParser.SentenciaContext ctx) {
@@ -305,6 +289,7 @@ public class ArbolAST extends GramaticaCodexLatinusBaseVisitor<NodoAST> {
     @Override
     public NodoAST visitAsignacion(GramaticaCodexLatinusParser.AsignacionContext ctx) {
         AsignacionAST nodo = new AsignacionAST(TipoNodo.ASIGNACION, null, ctx.ID().getText());
+        establecerPosicion(nodo, ctx);
         for (var acc : ctx.acceso()) nodo.agregarNodoHijo(visit(acc));
         if (ctx.expresion() != null) {
             nodo.agregarNodoHijo(visit(ctx.expresion()));
@@ -312,11 +297,13 @@ public class ArbolAST extends GramaticaCodexLatinusBaseVisitor<NodoAST> {
             nodo.agregarNodoHijo(visit(ctx.inicializacionStruct()));
         }
         return nodo;
+
     }
 
     @Override
     public NodoAST visitImprimir(GramaticaCodexLatinusParser.ImprimirContext ctx) {
         NodoAST nodo = new NodoAST(TipoNodo.IMPRIMIR);
+        establecerPosicion(nodo, ctx);
         for (var e : ctx.expresion()) nodo.agregarNodoHijo(visit(e));
         return nodo;
     }
@@ -324,6 +311,7 @@ public class ArbolAST extends GramaticaCodexLatinusBaseVisitor<NodoAST> {
     @Override
     public NodoAST visitLeer(GramaticaCodexLatinusParser.LeerContext ctx) {
         NodoAST nodo = new NodoAST(TipoNodo.LEER);
+        establecerPosicion(nodo, ctx);
         if (ctx.ID() != null) nodo.setValor(ctx.ID().getText());
         return nodo;
     }
@@ -331,6 +319,7 @@ public class ArbolAST extends GramaticaCodexLatinusBaseVisitor<NodoAST> {
     @Override
     public NodoAST visitCicloDum(GramaticaCodexLatinusParser.CicloDumContext ctx) {
         CiclosAST nodo = new CiclosAST(TipoNodo.CICLO_DUM);
+        establecerPosicion(nodo, ctx);
         nodo.agregarNodoHijo(visit(ctx.expresion()));
         for (var s : ctx.sentencia()) nodo.agregarNodoHijo(visit(s));
         return nodo;
@@ -339,6 +328,7 @@ public class ArbolAST extends GramaticaCodexLatinusBaseVisitor<NodoAST> {
     @Override
     public NodoAST visitCicloFacere(GramaticaCodexLatinusParser.CicloFacereContext ctx) {
         CiclosAST nodo = new CiclosAST(TipoNodo.CICLO_FACERE);
+        establecerPosicion(nodo, ctx);
         for (var s : ctx.sentencia()) nodo.agregarNodoHijo(visit(s));
         nodo.agregarNodoHijo(visit(ctx.expresion()));
         return nodo;
@@ -347,9 +337,10 @@ public class ArbolAST extends GramaticaCodexLatinusBaseVisitor<NodoAST> {
     @Override
     public NodoAST visitCicloPer(GramaticaCodexLatinusParser.CicloPerContext ctx) {
         CiclosAST nodo = new CiclosAST(TipoNodo.CICLO_PER);
-        nodo.agregarNodoHijo(visit(ctx.declaracionVariable()));
-        nodo.agregarNodoHijo(visit(ctx.expresion(0)));
-        nodo.agregarNodoHijo(visit(ctx.expresion(1)));
+        establecerPosicion(nodo, ctx);
+        nodo.agregarNodoHijo(visit(ctx.inicializacionPer()));
+        nodo.agregarNodoHijo(visit(ctx.expresion()));
+        nodo.agregarNodoHijo(visit(ctx.actualizacionPer()));
         for (var s : ctx.sentencia()) nodo.agregarNodoHijo(visit(s));
         return nodo;
     }
@@ -358,6 +349,7 @@ public class ArbolAST extends GramaticaCodexLatinusBaseVisitor<NodoAST> {
     @Override
     public NodoAST visitCondicional(GramaticaCodexLatinusParser.CondicionalContext ctx) {
         CondicionalAST nodo = new CondicionalAST(TipoNodo.CONDICIONAL);
+        establecerPosicion(nodo, ctx);
         List<ParseTree> hijos = ctx.children;
         int i = 0;
         while (i < hijos.size()) {
@@ -432,8 +424,9 @@ public class ArbolAST extends GramaticaCodexLatinusBaseVisitor<NodoAST> {
     @Override
     public NodoAST visitExpresionUnaria(GramaticaCodexLatinusParser.ExpresionUnariaContext ctx) {
         if (ctx.expresionUnaria() != null) {
-            String operador = ctx.getChild(0).getText(); // "non" o "-"
+            String operador = ctx.getChild(0).getText();
             AsignacionAST nodo = new AsignacionAST(TipoNodo.OPERACION_UNARIA, operador, null);
+            establecerPosicion(nodo, ctx);
             nodo.agregarNodoHijo(visit(ctx.expresionUnaria()));
             return nodo;
         }
@@ -447,6 +440,7 @@ public class ArbolAST extends GramaticaCodexLatinusBaseVisitor<NodoAST> {
         if (ctx.expresion() != null) return visit(ctx.expresion());
 
         AsignacionAST id = new AsignacionAST(TipoNodo.IDENTIFICADOR, null, ctx.ID().getText());
+        establecerPosicion(id, ctx);
         for (var acc : ctx.acceso()) id.agregarNodoHijo(visit(acc));
 
         if (ctx.INCREMENTO() != null) {
@@ -466,6 +460,7 @@ public class ArbolAST extends GramaticaCodexLatinusBaseVisitor<NodoAST> {
     public NodoAST visitAcceso(GramaticaCodexLatinusParser.AccesoContext ctx) {
         if (ctx.expresion() != null) {
             AsignacionAST nodo = new AsignacionAST(TipoNodo.ACCESO_ARREGLO, null, null);
+            establecerPosicion(nodo, ctx);
             nodo.agregarNodoHijo(visit(ctx.expresion()));
             return nodo;
         }
@@ -473,55 +468,41 @@ public class ArbolAST extends GramaticaCodexLatinusBaseVisitor<NodoAST> {
     }
 
     @Override
-    public NodoAST visitLiteral(
-            GramaticaCodexLatinusParser.LiteralContext ctx) {
+    public NodoAST visitLiteral(GramaticaCodexLatinusParser.LiteralContext ctx) {
 
         if (ctx.ENTERO() != null) {
-
-            return new TiposDatosAST(
-                    TipoNodo.ENTERO,
-                    ctx.ENTERO().getText(),
-                    TipoDato.NUMERUS
-            );
+            TiposDatosAST tiposDatosAST = new TiposDatosAST(TipoNodo.ENTERO, ctx.ENTERO().getText(), TipoDato.NUMERUS);
+            establecerPosicion(tiposDatosAST, ctx);
+            return tiposDatosAST;
         }
 
         if (ctx.DECIMAL() != null) {
 
-            return new TiposDatosAST(
-                    TipoNodo.DECIMAL,
-                    ctx.DECIMAL().getText(),
-                    TipoDato.DECIMALIS
-            );
+            TiposDatosAST tiposDatosAST = new TiposDatosAST(TipoNodo.DECIMAL, ctx.DECIMAL().getText(), TipoDato.DECIMALIS);
+            establecerPosicion(tiposDatosAST, ctx);
+            return tiposDatosAST;
         }
 
         if (ctx.COMILLAS() != null) {
 
-            return new TiposDatosAST(
-                    TipoNodo.CADENA,
-                    ctx.COMILLAS().getText(),
-                    TipoDato.TEXTUM
-            );
+            TiposDatosAST tiposDatosAST = new TiposDatosAST(TipoNodo.CADENA, ctx.COMILLAS().getText(), TipoDato.TEXTUM);
+            establecerPosicion(tiposDatosAST, ctx);
+            return tiposDatosAST;
         }
 
         if (ctx.COMILLASSIMPLES() != null) {
 
-            return new TiposDatosAST(
-                    TipoNodo.CARACTER,
-                    ctx.COMILLASSIMPLES().getText(),
-                    TipoDato.LITTERA
-            );
+            TiposDatosAST tiposDatosAST = new TiposDatosAST(TipoNodo.CARACTER, ctx.COMILLASSIMPLES().getText(), TipoDato.LITTERA);
+            establecerPosicion(tiposDatosAST, ctx);
+            return tiposDatosAST;
         }
 
-        return new TiposDatosAST(
-                TipoNodo.BOOLEANO,
-                ctx.getText(),
-                TipoDato.BOOLEANO
-        );
+        TiposDatosAST tiposDatosAST = new TiposDatosAST(TipoNodo.BOOLEANO, ctx.getText(), TipoDato.BOOLEANO);
+        establecerPosicion(tiposDatosAST, ctx);
+        return tiposDatosAST;
     }
 
-    private NodoAST construirBinario(List<? extends ParserRuleContext> operandos,
-                                     List<ParseTree> hijos,
-                                     String... operadoresValidos) {
+    private NodoAST construirBinario(List<? extends ParserRuleContext> operandos, List<ParseTree> hijos, String... operadoresValidos) {
         List<String> validos = List.of(operadoresValidos);
         NodoAST izquierdo = visit(operandos.get(0));
         int siguienteOperando = 1;
@@ -529,6 +510,9 @@ public class ArbolAST extends GramaticaCodexLatinusBaseVisitor<NodoAST> {
             String texto = hijo.getText();
             if (validos.contains(texto)) {
                 AsignacionAST nodo = new AsignacionAST(TipoNodo.OPERACION_BINARIA, texto, null);
+                if (operandos.get(0) != null) {
+                    establecerPosicion(nodo, operandos.get(0));
+                }
                 nodo.agregarNodoHijo(izquierdo);
                 nodo.agregarNodoHijo(visit(operandos.get(siguienteOperando)));
                 izquierdo = nodo;
@@ -547,5 +531,17 @@ public class ArbolAST extends GramaticaCodexLatinusBaseVisitor<NodoAST> {
             case "bool" -> TipoDato.BOOLEANO;
             default -> TipoDato.ERROR;
         };
+    }
+
+    private <T extends NodoAST> T establecerPosicion(
+            T nodo,
+            ParserRuleContext ctx) {
+
+        if (ctx != null && ctx.getStart() != null) {
+            nodo.setLinea(ctx.getStart().getLine());
+            nodo.setColumna(ctx.getStart().getCharPositionInLine() + 1);
+        }
+
+        return nodo;
     }
 }

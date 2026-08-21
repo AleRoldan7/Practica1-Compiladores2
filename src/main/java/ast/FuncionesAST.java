@@ -18,21 +18,15 @@ public class FuncionesAST extends NodoAST {
     private final String nombre;
     private final TipoDato tipoRetorno;
     private final List<TipoDato> parametros;
+    private final String nombreTipoRetorno;
 
-    public FuncionesAST(
-            TipoNodo tipo,
-            String nombre,
-            TipoDato tipoRetorno,
-            List<TipoDato> parametros) {
+    public FuncionesAST(TipoNodo tipo, String nombre, TipoDato tipoRetorno, List<TipoDato> parametros, String nombreTipoRetorno) {
 
         super(tipo);
-
         this.nombre = nombre;
         this.tipoRetorno = tipoRetorno;
-
-        this.parametros = parametros != null
-                ? new ArrayList<>(parametros)
-                : new ArrayList<>();
+        this.parametros = parametros != null ? new ArrayList<>(parametros) : new ArrayList<>();
+        this.nombreTipoRetorno = nombreTipoRetorno;
     }
 
     public String getNombre() {
@@ -47,6 +41,10 @@ public class FuncionesAST extends NodoAST {
         return parametros;
     }
 
+    public String getNombreTipoRetorno() {
+        return nombreTipoRetorno;
+    }
+
     @Override
     public String getEtiquetaNodo() {
 
@@ -55,7 +53,10 @@ public class FuncionesAST extends NodoAST {
         }
 
         return tipoRetorno != null
-                ? nombre + " -> " + tipoRetorno
+                ? nombre + " -> " +
+                  (nombreTipoRetorno != null
+                   ? nombreTipoRetorno
+                   : tipoRetorno)
                 : nombre;
     }
 }
