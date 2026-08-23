@@ -7,10 +7,9 @@ import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.StackPane;
 import utils.graficar.GraficadorAST;
 
-
 public class ASTView extends StackPane {
 
-    private static final String TEXTO_SECUNDARIO = "#756B62";
+    private static final String TEXTO_SECUNDARIO = "#9A9A9A";
 
     public ASTView() {
         mostrarPlaceholder();
@@ -22,11 +21,9 @@ public class ASTView extends StackPane {
             return;
         }
         Node arbolDibujado = GraficadorAST.crear(raiz);
-
         ScrollPane scroll = new ScrollPane(arbolDibujado);
         scroll.setPannable(true);
         scroll.setStyle("-fx-background-color: transparent; -fx-background: transparent;");
-
         getChildren().setAll(scroll);
     }
 

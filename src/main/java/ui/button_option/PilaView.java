@@ -141,12 +141,6 @@ public class PilaView extends BorderPane {
                         estadosPila.size()
         );
 
-        /*
-         * ==========================================
-         * INFORMACIÓN DEL ESTADO
-         * ==========================================
-         */
-
         etiquetaOperacion.setText(
                 "Operación: " + estado.getTipo()
         );
@@ -201,11 +195,6 @@ public class PilaView extends BorderPane {
             );
         }
 
-        /*
-         * ==========================================
-         * LOG
-         * ==========================================
-         */
 
         StringBuilder texto =
                 new StringBuilder();

@@ -11,6 +11,7 @@ import javafx.scene.control.SplitPane;
 import javafx.scene.effect.DropShadow;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
+import javafx.scene.input.KeyCode;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
@@ -40,25 +41,18 @@ public class MainView extends BorderPane {
 
     private SintaxColoreado sintaxColoreado;
 
-    private static final String FONDO = "#F5F0E6";
-
-    private static final String SUPERFICIE = "#FFFDF8";
-
-    private static final String PRIMARIO = "#6B3F2A";
-
-    private static final String SECUNDARIO = "#9A6A4F";
-
+    private static final String FONDO = "#121212";
+    private static final String SUPERFICIE = "#1A1A1A";
+    private static final String PANEL = "#1E1E1E";
+    private static final String PRIMARIO = "#D9A15C";
+    private static final String SECUNDARIO = "#4FD1C5";
     private static final String ACENTO = "#C88A3D";
-
-    private static final String TEXTO = "#2D2925";
-
-    private static final String TEXTO_SECUNDARIO = "#756B62";
-
-    private static final String BORDE = "#DDD2C3";
-
-    private static final String EXITO = "#527A55";
-    private static final String ERROR = "#A94B3C";
-    private static final String ADVERTENCIA = "#B07A2A";
+    private static final String TEXTO = "#ECECEC";
+    private static final String TEXTO_SECUNDARIO = "#9A9A9A";
+    private static final String BORDE = "#2A2A2A";
+    private static final String EXITO = "#4CAF7D";
+    private static final String ERROR = "#E05260";
+    private static final String ADVERTENCIA = "#E0A83C";
 
 
     public MainView() {
@@ -69,18 +63,16 @@ public class MainView extends BorderPane {
         setTop(menu);
         setCenter(escenario);
 
-        setStyle(
-                "-fx-background-color: " + FONDO + ";"
-        );
+        setStyle("-fx-background-color: " + FONDO + ";");
     }
 
 
     private void menuCreado() {
 
-        menu = new HBox(4);
+        menu = new HBox(6);
 
         menu.setPadding(
-                new Insets(8, 14, 8, 14)
+                new Insets(9, 16, 9, 16)
         );
 
         menu.setAlignment(
@@ -88,9 +80,9 @@ public class MainView extends BorderPane {
         );
 
         menu.setStyle(
-                "-fx-background-color: " + PRIMARIO + ";" +
-                        "-fx-border-color: #573222;" +
-                        "-fx-border-width: 0 0 1 0;"
+                "-fx-background-color: #151515;" +
+                        "-fx-border-color: " + BORDE + ";" +
+                        "-fx-border-width: 0 0 2 0;"
         );
 
         VBox tituloBox = new VBox(0);
@@ -104,18 +96,19 @@ public class MainView extends BorderPane {
         );
 
         titulo.setStyle(
-                "-fx-text-fill: #FFFDF8;" +
+                "-fx-text-fill: " + TEXTO + ";" +
                         "-fx-font-size: 17px;" +
                         "-fx-font-family: 'Georgia';" +
                         "-fx-font-weight: bold;"
         );
+
 
         Label subtitulo = new Label(
                 "Compilador"
         );
 
         subtitulo.setStyle(
-                "-fx-text-fill: #E6D8CB;" +
+                "-fx-text-fill: " + TEXTO_SECUNDARIO + ";" +
                         "-fx-font-size: 10px;" +
                         "-fx-font-family: 'Arial';"
         );
@@ -137,7 +130,7 @@ public class MainView extends BorderPane {
         );
 
         separador.setStyle(
-                "-fx-background-color: #9A6A4F;"
+                "-fx-background-color: " + BORDE + ";"
         );
 
 
@@ -152,7 +145,6 @@ public class MainView extends BorderPane {
 
         MenuItem descargar =
                 new MenuItem("Descargar");
-
 
 
         Button buttonCompilar =
@@ -173,18 +165,15 @@ public class MainView extends BorderPane {
         Button buttonTraducir =
                 new Button("Traducir");
 
-        Button buttonImagen =
-                new Button("Imagen");
-
 
         estilizarBoton(buttonArchivo);
-        estilizarBoton(buttonCompilar);
         estilizarBoton(buttonReportes);
         estilizarBoton(buttonAST);
         estilizarBoton(buttonSimbolos);
         estilizarBoton(buttonPila);
-        estilizarBoton(buttonTraducir);
-        estilizarBoton(buttonImagen);
+
+        estilizarBotonPrincipal(buttonCompilar);
+        estilizarBotonPrincipal(buttonTraducir);
 
 
         buttonArchivo.setOnAction(
@@ -211,9 +200,6 @@ public class MainView extends BorderPane {
                 e -> mostrarTraduccion()
         );
 
-        buttonImagen.setOnAction(
-                e -> elegirImagen()
-        );
 
         buttonPila.setOnAction(
                 e -> mostrarPila()
@@ -248,7 +234,6 @@ public class MainView extends BorderPane {
                 buttonSimbolos,
                 buttonPila,
                 buttonTraducir,
-                buttonImagen,
                 espaciador,
                 insigniaEstado
         );
@@ -258,33 +243,58 @@ public class MainView extends BorderPane {
 
         String base =
                 "-fx-background-color: transparent;" +
-                        "-fx-text-fill: #FFFDF8;" +
-                        "-fx-background-radius: 4;" +
-                        "-fx-border-radius: 4;" +
-                        "-fx-padding: 7 10 7 10;" +
+                        "-fx-text-fill: " + TEXTO + ";" +
+                        "-fx-background-radius: 8;" +
+                        "-fx-border-radius: 8;" +
+                        "-fx-padding: 8 13 8 13;" +
                         "-fx-font-size: 12px;" +
                         "-fx-font-family: 'Arial';" +
+                        "-fx-font-weight: bold;" +
+                        "-fx-cursor: hand;";
+
+        String hover =
+                "-fx-background-color: #2A2A2A;" +
+                        "-fx-text-fill: " + SECUNDARIO + ";" +
+                        "-fx-background-radius: 8;" +
+                        "-fx-border-radius: 8;" +
+                        "-fx-padding: 8 13 8 13;" +
+                        "-fx-font-size: 12px;" +
+                        "-fx-font-family: 'Arial';" +
+                        "-fx-font-weight: bold;" +
+                        "-fx-cursor: hand;";
+
+        boton.setStyle(base);
+        boton.setOnMouseEntered(e -> boton.setStyle(hover));
+        boton.setOnMouseExited(e -> boton.setStyle(base));
+    }
+
+    private void estilizarBotonPrincipal(Button boton) {
+
+        String base =
+                "-fx-background-color: " + PRIMARIO + ";" +
+                        "-fx-text-fill: #121212;" +
+                        "-fx-background-radius: 8;" +
+                        "-fx-border-radius: 8;" +
+                        "-fx-padding: 8 15 8 15;" +
+                        "-fx-font-size: 12px;" +
+                        "-fx-font-family: 'Arial';" +
+                        "-fx-font-weight: bold;" +
                         "-fx-cursor: hand;";
 
         String hover =
                 "-fx-background-color: " + SECUNDARIO + ";" +
-                        "-fx-text-fill: #FFFDF8;" +
-                        "-fx-background-radius: 4;" +
-                        "-fx-border-radius: 4;" +
-                        "-fx-padding: 7 10 7 10;" +
+                        "-fx-text-fill: #121212;" +
+                        "-fx-background-radius: 8;" +
+                        "-fx-border-radius: 8;" +
+                        "-fx-padding: 8 15 8 15;" +
                         "-fx-font-size: 12px;" +
                         "-fx-font-family: 'Arial';" +
+                        "-fx-font-weight: bold;" +
                         "-fx-cursor: hand;";
 
         boton.setStyle(base);
-
-        boton.setOnMouseEntered(
-                e -> boton.setStyle(hover)
-        );
-
-        boton.setOnMouseExited(
-                e -> boton.setStyle(base)
-        );
+        boton.setOnMouseEntered(e -> boton.setStyle(hover));
+        boton.setOnMouseExited(e -> boton.setStyle(base));
     }
 
     private void estilizarInsignia(
@@ -313,6 +323,8 @@ public class MainView extends BorderPane {
                 "Escriba su programa aquí"
         );
 
+        editor.setWrapText(false);
+
         editor.setParagraphGraphicFactory(
                 LineNumberFactory.get(editor)
         );
@@ -323,10 +335,16 @@ public class MainView extends BorderPane {
         editor.setStyle(
                 "-fx-font-family: 'Consolas', 'Courier New', monospace;" +
                         "-fx-font-size: 14px;" +
-                        "-fx-control-inner-background: " + SUPERFICIE + ";" +
-                        "-fx-background-color: " + SUPERFICIE + ";" +
-                        "-fx-text-fill: " + TEXTO + ";"
+                        "-fx-control-inner-background: #141414;" +
+                        "-fx-background-color: #141414;" +
+                        "-fx-text-fill: " + TEXTO + ";" +
+                        "-fx-highlight-fill: #3A2F1D;" +
+                        "-fx-highlight-text-fill: " + PRIMARIO + ";"
         );
+
+        //editor.setCursor(Color.web(PRIMARIO));
+
+
 
 
         Label indicadorPosicion =
@@ -337,7 +355,7 @@ public class MainView extends BorderPane {
         );
 
         indicadorPosicion.setStyle(
-                "-fx-background-color: #EEE7DC;" +
+                "-fx-background-color: " + PANEL + ";" +
                         "-fx-text-fill: " + TEXTO_SECUNDARIO + ";" +
                         "-fx-font-size: 11px;" +
                         "-fx-font-family: 'Consolas', 'Courier New', monospace;" +
@@ -349,8 +367,79 @@ public class MainView extends BorderPane {
                 Double.MAX_VALUE
         );
 
+
+
+
+        Label textoIrLinea =
+                new Label("Ir a línea:");
+
+        textoIrLinea.setStyle(
+                "-fx-text-fill: " + TEXTO_SECUNDARIO + ";" +
+                        "-fx-font-size: 11px;" +
+                        "-fx-font-family: 'Arial';"
+        );
+
+
+        TextField campoLinea =
+                new TextField();
+
+        campoLinea.setPromptText(
+                "Línea"
+        );
+
+        campoLinea.setPrefWidth(
+                70
+        );
+
+        campoLinea.setMaxWidth(
+                70
+        );
+
+        campoLinea.setStyle(
+                "-fx-background-color: #141414;" +
+                        "-fx-text-fill: " + TEXTO + ";" +
+                        "-fx-prompt-text-fill: " + TEXTO_SECUNDARIO + ";" +
+                        "-fx-border-color: " + BORDE + ";" +
+                        "-fx-border-radius: 4;" +
+                        "-fx-background-radius: 4;" +
+                        "-fx-font-family: 'Consolas', monospace;" +
+                        "-fx-font-size: 11px;"
+        );
+
+
+
+
+        Button botonIrLinea =
+                new Button("Ir");
+
+        botonIrLinea.setStyle(
+                "-fx-background-color: " + PRIMARIO + ";" +
+                        "-fx-text-fill: #121212;" +
+                        "-fx-background-radius: 4;" +
+                        "-fx-font-weight: bold;" +
+                        "-fx-cursor: hand;"
+        );
+
+
+        campoLinea.setOnKeyPressed(e -> {
+
+            if (e.getCode() == KeyCode.ENTER) {
+
+                irALinea(
+                        campoLinea
+                );
+            }
+        });
+
+
+        botonIrLinea.setOnAction(
+                e -> irALinea(campoLinea)
+        );
+
+
+
         indicadorPosicion.setAlignment(
-                Pos.CENTER_RIGHT
+                Pos.CENTER_LEFT
         );
 
         editor.caretPositionProperty()
@@ -362,10 +451,46 @@ public class MainView extends BorderPane {
                                 )
                 );
 
+
+
+        HBox barraInferior =
+                new HBox(8);
+
+        barraInferior.setAlignment(
+                Pos.CENTER_LEFT
+        );
+
+        barraInferior.setPadding(
+                new Insets(5, 8, 5, 8)
+        );
+
+        barraInferior.setStyle(
+                "-fx-background-color: " + PANEL + ";" +
+                        "-fx-border-color: " + BORDE + ";" +
+                        "-fx-border-width: 1 0 0 0;"
+        );
+
+
+
+        HBox.setHgrow(
+                indicadorPosicion,
+                Priority.ALWAYS
+        );
+
+
+        barraInferior.getChildren().addAll(
+                indicadorPosicion,
+                textoIrLinea,
+                campoLinea,
+                botonIrLinea
+        );
+
+
+
         VBox columnaEditor =
                 new VBox(
                         editor,
-                        indicadorPosicion
+                        barraInferior
                 );
 
         VBox.setVgrow(
@@ -373,39 +498,42 @@ public class MainView extends BorderPane {
                 Priority.ALWAYS
         );
 
+        columnaEditor.setFillWidth(
+                true
+        );
+
         columnaEditor.setStyle(
-                "-fx-background-color: " +
-                        SUPERFICIE + ";" +
-                        "-fx-border-color: " +
-                        BORDE + ";" +
+                "-fx-background-color: " + SUPERFICIE + ";" +
+                        "-fx-border-color: " + BORDE + ";" +
                         "-fx-border-width: 0 1 0 0;"
         );
+
+
 
         contenido =
                 new StackPane();
 
         Label placeholder =
                 new Label(
-                        "Selecciona una opción del menú"
+                        "Codex Latinus\n\nSelecciona una herramienta para comenzar"
                 );
 
         placeholder.setStyle(
-                "-fx-text-fill: " +
-                        TEXTO_SECUNDARIO + ";" +
-                        "-fx-font-size: 13px;" +
-                        "-fx-font-family: 'Arial';"
+                "-fx-text-fill: " + TEXTO_SECUNDARIO + ";" +
+                        "-fx-font-size: 15px;" +
+                        "-fx-font-family: 'Georgia';" +
+                        "-fx-text-alignment: center;" +
+                        "-fx-alignment: center;"
+        );
+
+        contenido.setStyle(
+                "-fx-background-color: " + SUPERFICIE + ";" +
+                        "-fx-border-color: " + BORDE + ";" +
+                        "-fx-border-width: 1;"
         );
 
         contenido.getChildren().add(
                 placeholder
-        );
-
-        contenido.setStyle(
-                "-fx-background-color: " +
-                        SUPERFICIE + ";" +
-                        "-fx-border-color: " +
-                        BORDE + ";" +
-                        "-fx-border-width: 1;"
         );
 
         contenido.setPadding(
@@ -413,17 +541,21 @@ public class MainView extends BorderPane {
         );
 
 
+
         StackPane contenidoConMargen =
-                new StackPane(contenido);
+                new StackPane(
+                        contenido
+                );
 
         contenidoConMargen.setPadding(
                 new Insets(12)
         );
 
         contenidoConMargen.setStyle(
-                "-fx-background-color: " +
-                        FONDO + ";"
+                "-fx-background-color: " + FONDO + ";"
         );
+
+
 
         root =
                 new SplitPane();
@@ -438,8 +570,7 @@ public class MainView extends BorderPane {
         );
 
         root.setStyle(
-                "-fx-background-color: " +
-                        FONDO + ";" +
+                "-fx-background-color: " + FONDO + ";" +
                         "-fx-box-border: transparent;"
         );
 
@@ -454,12 +585,16 @@ public class MainView extends BorderPane {
         );
 
 
+
+
         capaImagenes =
                 new Pane();
 
         capaImagenes.setPickOnBounds(
                 false
         );
+
+
 
 
         escenario =
@@ -469,11 +604,9 @@ public class MainView extends BorderPane {
                 );
 
         escenario.setStyle(
-                "-fx-background-color: " +
-                        FONDO + ";"
+                "-fx-background-color: " + FONDO + ";"
         );
     }
-
 
     private void actualizarIndicadorPosicion(
             Label indicador,
@@ -582,24 +715,22 @@ public class MainView extends BorderPane {
         }
 
 
-        CompilarView vistaCompilar =
-                new CompilarView();
+        CompilarView vistaCompilar = new CompilarView();
 
-        vistaCompilar.mostrarResultado(
-                ultimoResultado
-        );
+        vistaCompilar.mostrarResultado(ultimoResultado);
 
-        mostrarVista(
-                vistaCompilar
-        );
+        mostrarVista(vistaCompilar);
     }
 
 
     private void mostrarAST() {
         System.out.println("Si se presionaaaaa");
         ASTView vistaAST = new ASTView();
-        if (ultimoResultado != null && ultimoResultado.isCorrecto()) {
+        if (ultimoResultado != null && ultimoResultado.getArbolAST() != null) {
             vistaAST.actualizar(ultimoResultado.getArbolAST());
+        } else {
+            System.out.println("No hay AST para mostrar (probablemente el visitor falló con errores sintácticos).");
+
         }
         mostrarVista(vistaAST);
     }
@@ -636,7 +767,7 @@ public class MainView extends BorderPane {
     private void mostrarSimbolos() {
         TablaSimbolosView vista = new TablaSimbolosView();
         if (ultimoResultado != null && ultimoResultado.isCorrecto()) {
-            vista.actualizar(ultimoResultado.getTablaSimbolos());
+            vista.actualizar(ultimoResultado.getTablaSimbolos(), ultimoResultado.getEstructuras());
         }
         mostrarVista(vista);
     }
@@ -846,6 +977,79 @@ public class MainView extends BorderPane {
         return editor.getText();
     }
 
+    private void irALinea(TextField campoLinea) {
+
+        try {
+
+            int linea = Integer.parseInt(
+                    campoLinea.getText().trim()
+            );
+
+            String texto = editor.getText();
+
+            int totalLineas = 1;
+
+            for (int i = 0; i < texto.length(); i++) {
+
+                if (texto.charAt(i) == '\n') {
+                    totalLineas++;
+                }
+            }
+
+            if (linea < 1 || linea > totalLineas) {
+
+                campoLinea.setStyle(
+                        "-fx-background-color: #141414;" +
+                                "-fx-text-fill: " + TEXTO + ";" +
+                                "-fx-border-color: " + ERROR + ";" +
+                                "-fx-border-radius: 4;" +
+                                "-fx-background-radius: 4;"
+                );
+
+                return;
+            }
+
+
+            int posicion = 0;
+            int lineaActual = 1;
+
+            while (
+                    lineaActual < linea &&
+                            posicion < texto.length()
+            ) {
+
+                if (texto.charAt(posicion) == '\n') {
+                    lineaActual++;
+                }
+
+                posicion++;
+            }
+
+            editor.moveTo(posicion);
+
+            editor.showParagraphAtTop(linea - 1);
+
+            editor.requestFocus();
+
+            campoLinea.setStyle(
+                    "-fx-background-color: #141414;" +
+                            "-fx-text-fill: " + TEXTO + ";" +
+                            "-fx-border-color: " + BORDE + ";" +
+                            "-fx-border-radius: 4;" +
+                            "-fx-background-radius: 4;"
+            );
+
+        } catch (NumberFormatException ex) {
+
+            campoLinea.setStyle(
+                    "-fx-background-color: #141414;" +
+                            "-fx-text-fill: " + TEXTO + ";" +
+                            "-fx-border-color: " + ERROR + ";" +
+                            "-fx-border-radius: 4;" +
+                            "-fx-background-radius: 4;"
+            );
+        }
+    }
     public void setCodigoEnEditor(String texto) {
         editor.replaceText(texto);
     }

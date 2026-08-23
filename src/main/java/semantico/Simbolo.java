@@ -17,12 +17,22 @@ public class Simbolo {
     private boolean isArreglo;
     private int linea;
     private int columna;
-
+    private String ambito;
+    private String nombreTipoStruct;
 
     public  Simbolo(String nombre, TipoDato tipo, boolean isArreglo,  int linea ) {
         this.nombre = nombre;
         this.tipo = tipo;
        this.isArreglo = isArreglo;
         this.linea = linea;
+    }
+
+    public Simbolo(String nombre, TipoDato tipo, TipoSimbolo tipoSimbolo, boolean isArreglo, int linea, String ambito) {
+        this.nombre = nombre;
+        this.tipo = tipo;
+        this.tipoSimbolo = tipoSimbolo;
+        this.isArreglo = isArreglo;
+        this.linea = linea;
+        this.ambito = "global";
     }
 }

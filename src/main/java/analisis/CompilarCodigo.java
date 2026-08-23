@@ -62,9 +62,21 @@ public class CompilarCodigo {
         List<EstadoPila> estadosPila = registroPila.getEstadosPila();
         resultado.setEstadosPila(estadosPila);
 
-        if (resultado.isCorrecto()) {
-            NodoAST raiz = new ArbolAST().visit(parseTree);
+        NodoAST raiz = null;
+
+        try {
+
+            raiz = new ArbolAST().visit(parseTree);
             resultado.setArbolAST(raiz);
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            resultado.agregarError("No se puede mostrar el AST completo por algunos errores sintacticos");
+        }
+
+        if (resultado.isCorrecto()) {
+            //NodoAST raiz = new ArbolAST().visit(parseTree);
+            //resultado.setArbolAST(raiz);
 
             //RegistradorPila registrador = new RegistradorPila();
             //ParseTreeWalker.DEFAULT.walk(registrador, parseTree);
@@ -73,6 +85,7 @@ public class CompilarCodigo {
             AnalisisSemantico analizador = new AnalisisSemantico();
             List<String> erroresSemanticos = analizador.analizar(raiz);
             resultado.setTablaSimbolos(analizador.getTablaSimbolos());
+            resultado.setEstructuras(analizador.getEstructuras());
             for (String error : erroresSemanticos) {
                 resultado.agregarError(error);
             }

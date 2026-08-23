@@ -12,7 +12,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-import static enums.TipoNodo.PROGRAMA;
 
 public class ArbolAST extends GramaticaCodexLatinusBaseVisitor<NodoAST> {
 
@@ -20,11 +19,12 @@ public class ArbolAST extends GramaticaCodexLatinusBaseVisitor<NodoAST> {
 
     @Override
     public NodoAST visitProgram(GramaticaCodexLatinusParser.ProgramContext ctx) {
-        NodoAST nodo = new SeccionesAST(PROGRAMA);
+        NodoAST nodo = new SeccionesAST(TipoNodo.PROGRAMA);
         establecerPosicion(nodo, ctx);
         if (ctx.seccionVariables() != null) nodo.agregarNodoHijo(visit(ctx.seccionVariables()));
         if (ctx.seccionFunciones() != null) nodo.agregarNodoHijo(visit(ctx.seccionFunciones()));
-        nodo.agregarNodoHijo(visit(ctx.seccionMain()));
+        if (ctx.seccionMain() != null) nodo.agregarNodoHijo(visit(ctx.seccionMain()));
+
         return nodo;
     }
 
@@ -62,18 +62,23 @@ public class ArbolAST extends GramaticaCodexLatinusBaseVisitor<NodoAST> {
 
     @Override
     public NodoAST visitDeclaracionVariable(GramaticaCodexLatinusParser.DeclaracionVariableContext ctx) {
-        TipoDato tipoDato = convertirTipoDato(ctx.tipo().getText());
-        VariablesAST nodo = new VariablesAST(TipoNodo.DECLARACION_VARIABLE, ctx.ID().getText(), tipoDato);
+        String textoTipo = ctx.tipo().getText();
+        TipoDato tipoDato = resolverTipoBase(textoTipo);
+        VariablesAST nodo = new VariablesAST(TipoNodo.DECLARACION_VARIABLE, ctx.ID().getText(), tipoDato,
+                false, null, resolverNombreStruct(textoTipo));
         establecerPosicion(nodo, ctx);
         if (ctx.expresion() != null) nodo.agregarNodoHijo(visit(ctx.expresion()));
         return nodo;
     }
 
+
     @Override
     public NodoAST visitDeclaracionArreglo(GramaticaCodexLatinusParser.DeclaracionArregloContext ctx) {
         int tamanio = Integer.parseInt(ctx.ENTERO().getText());
-        TipoDato tipoDato = convertirTipoDato(ctx.tipo().getText());
-        VariablesAST nodo = new VariablesAST(TipoNodo.DECLARACION_ARREGLO, ctx.ID().getText(), tipoDato, true, tamanio, ctx.getText());
+        String textoTipo = ctx.tipo().getText();
+        TipoDato tipoDato = resolverTipoBase(textoTipo);
+        VariablesAST nodo = new VariablesAST(TipoNodo.DECLARACION_ARREGLO, ctx.ID().getText(), tipoDato,
+                true, tamanio, resolverNombreStruct(textoTipo));
         establecerPosicion(nodo, ctx);
         if (ctx.listaValoresArreglo() != null) {
             for (var arg : ctx.listaValoresArreglo().valorArreglo()) nodo.agregarNodoHijo(visit(arg));
@@ -97,9 +102,9 @@ public class ArbolAST extends GramaticaCodexLatinusBaseVisitor<NodoAST> {
 
     @Override
     public NodoAST visitContenidoStruct(GramaticaCodexLatinusParser.ContenidoStructContext ctx) {
-
-        TipoDato tipoCampo = convertirTipoDato(ctx.tipo().getText());
-        ParametrosAST nodo = new ParametrosAST(ctx.ID().getText(), tipoCampo);
+        String textoTipo = ctx.tipo().getText();
+        TipoDato tipoCampo = resolverTipoBase(textoTipo);
+        ParametrosAST nodo = new ParametrosAST(TipoNodo.PARAMETRO, ctx.ID().getText(), tipoCampo, resolverNombreStruct(textoTipo));
         establecerPosicion(nodo, ctx);
         return nodo;
     }
@@ -112,6 +117,7 @@ public class ArbolAST extends GramaticaCodexLatinusBaseVisitor<NodoAST> {
         for (var campo : ctx.asignacionCampo()) nodo.agregarNodoHijo(visit(campo));
         return nodo;
     }
+
 
     @Override
     public NodoAST visitAsignacionCampo(GramaticaCodexLatinusParser.AsignacionCampoContext ctx) {
@@ -202,8 +208,9 @@ public class ArbolAST extends GramaticaCodexLatinusBaseVisitor<NodoAST> {
 
     @Override
     public NodoAST visitParametro(GramaticaCodexLatinusParser.ParametroContext ctx) {
-        TipoDato tipoDato = convertirTipoDato(ctx.tipo().getText());
-        ParametrosAST nodo = new ParametrosAST(ctx.ID().getText(), tipoDato);
+        String textoTipo = ctx.tipo().getText();
+        TipoDato tipoDato = resolverTipoBase(textoTipo);
+        ParametrosAST nodo = new ParametrosAST(TipoNodo.PARAMETRO, ctx.ID().getText(), tipoDato, resolverNombreStruct(textoTipo));
         establecerPosicion(nodo, ctx);
         return nodo;
     }
@@ -544,4 +551,13 @@ public class ArbolAST extends GramaticaCodexLatinusBaseVisitor<NodoAST> {
 
         return nodo;
     }
+
+    private TipoDato resolverTipoBase(String textoTipo) {
+        return estructurasDeclaradas.contains(textoTipo) ? TipoDato.STRUCTURA : convertirTipoDato(textoTipo);
+    }
+
+    private String resolverNombreStruct(String textoTipo) {
+        return estructurasDeclaradas.contains(textoTipo) ? textoTipo : null;
+    }
+
 }

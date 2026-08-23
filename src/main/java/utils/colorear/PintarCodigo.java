@@ -13,50 +13,34 @@ public class PintarCodigo {
             String codigo,
             List<TokenColor> tokens) {
 
-        StyleSpansBuilder<Collection<String>> builder =
-                new StyleSpansBuilder<>();
+        StyleSpansBuilder<Collection<String>> builder = new StyleSpansBuilder<>();
 
         int ultimo = 0;
 
         for (TokenColor token : tokens) {
 
             if (token.getInicioToken() > ultimo) {
-
                 builder.add(
-                        Collections.emptyList(),
+                        Collections.singleton("default"),
                         token.getInicioToken() - ultimo
                 );
-
             }
 
             builder.add(
-
                     Collections.singleton(token.getColor()),
-
                     token.getLongitudToken()
-
             );
 
-            ultimo =
-                    token.getInicioToken() +
-                            token.getLongitudToken();
-
+            ultimo = token.getInicioToken() + token.getLongitudToken();
         }
 
         if (ultimo < codigo.length()) {
-
             builder.add(
-
-                    Collections.emptyList(),
-
+                    Collections.singleton("default"),
                     codigo.length() - ultimo
-
             );
-
         }
 
         return builder.create();
-
     }
-
 }

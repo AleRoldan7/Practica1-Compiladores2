@@ -22,7 +22,7 @@ public class Coloredo {
 
             String tipo = obtenerColor(token.getType());
 
-            colorear.add(new TokenColor(token.getTokenIndex(), token.getStopIndex() - token.getStartIndex() + 1, tipo));
+            colorear.add(new TokenColor(token.getStartIndex(), token.getStopIndex() - token.getStartIndex() + 1, tipo));
         }
 
         return colorear;

@@ -9,11 +9,15 @@ import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.stage.FileChooser;
 import utils.traductor.TraductorPigLatin;
+
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 
 public class TraductorView extends BorderPane {
+
+    private static final String PRIMARIO = "#D9A15C";
+    private static final String SECUNDARIO = "#4FD1C5";
 
     private final TextArea areaTraduccion = new TextArea();
     private String textoTraducido = "";
@@ -24,16 +28,43 @@ public class TraductorView extends BorderPane {
 
     private void crearUi() {
         setPadding(new Insets(16));
+        setStyle("-fx-background-color: transparent;");
 
         areaTraduccion.setEditable(false);
         areaTraduccion.setWrapText(true);
         areaTraduccion.setStyle(
                 "-fx-font-family: 'Consolas', 'Courier New', monospace;" +
-                        "-fx-font-size: 13px;"
+                        "-fx-font-size: 13px;" +
+                        "-fx-control-inner-background: #141414;" +
+                        "-fx-text-fill: #ECECEC;"
         );
         setCenter(areaTraduccion);
 
         Button btnDescargar = new Button("Descargar .txt");
+        btnDescargar.setStyle(
+                "-fx-background-color: " + PRIMARIO + ";" +
+                        "-fx-text-fill: #121212;" +
+                        "-fx-background-radius: 8;" +
+                        "-fx-padding: 6 12 6 12;" +
+                        "-fx-font-weight: bold;" +
+                        "-fx-cursor: hand;"
+        );
+        btnDescargar.setOnMouseEntered(e -> btnDescargar.setStyle(
+                "-fx-background-color: " + SECUNDARIO + ";" +
+                        "-fx-text-fill: #121212;" +
+                        "-fx-background-radius: 8;" +
+                        "-fx-padding: 6 12 6 12;" +
+                        "-fx-font-weight: bold;" +
+                        "-fx-cursor: hand;"
+        ));
+        btnDescargar.setOnMouseExited(e -> btnDescargar.setStyle(
+                "-fx-background-color: " + PRIMARIO + ";" +
+                        "-fx-text-fill: #121212;" +
+                        "-fx-background-radius: 8;" +
+                        "-fx-padding: 6 12 6 12;" +
+                        "-fx-font-weight: bold;" +
+                        "-fx-cursor: hand;"
+        ));
         btnDescargar.setOnAction(e -> descargar());
 
         HBox controles = new HBox(10, btnDescargar);
@@ -56,17 +87,12 @@ public class TraductorView extends BorderPane {
 
     private void descargar() {
         if (textoTraducido.isBlank()) return;
-
         FileChooser selector = new FileChooser();
         selector.setTitle("Guardar traducción PigLatin");
         selector.setInitialFileName("traduccion_piglatin.txt");
-        selector.getExtensionFilters().add(
-                new FileChooser.ExtensionFilter("Texto", "*.txt")
-        );
-
+        selector.getExtensionFilters().add(new FileChooser.ExtensionFilter("Texto", "*.txt"));
         File archivo = selector.showSaveDialog(getScene() != null ? getScene().getWindow() : null);
         if (archivo == null) return;
-
         try {
             Files.writeString(archivo.toPath(), textoTraducido);
         } catch (IOException ex) {
@@ -74,15 +100,7 @@ public class TraductorView extends BorderPane {
         }
     }
 
-    public TextArea getAreaTraduccion() {
-        return areaTraduccion;
-    }
-
-    public String getTextoTraducido() {
-        return textoTraducido;
-    }
-
-    public void setTextoTraducido(String textoTraducido) {
-        this.textoTraducido = textoTraducido;
-    }
+    public TextArea getAreaTraduccion() { return areaTraduccion; }
+    public String getTextoTraducido() { return textoTraducido; }
+    public void setTextoTraducido(String textoTraducido) { this.textoTraducido = textoTraducido; }
 }

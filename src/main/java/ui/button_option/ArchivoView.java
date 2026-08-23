@@ -33,6 +33,21 @@ public class ArchivoView extends VBox {
         setPadding(new Insets(20));
         setAlignment(Pos.TOP_LEFT);
 
+        setStyle("-fx-background-color: transparent;");
+
+        String estiloLabel = "-fx-text-fill: #ECECEC; -fx-font-size: 12px; -fx-font-weight: bold;";
+
+
+        String estiloBoton =
+                "-fx-background-color: #1E1E1E;" +
+                        "-fx-text-fill: #ECECEC;" +
+                        "-fx-border-color: #2A2A2A;" +
+                        "-fx-border-radius: 6;" +
+                        "-fx-background-radius: 6;" +
+                        "-fx-padding: 6 12 6 12;" +
+                        "-fx-cursor: hand;";
+
+
         Label tituloOrigen = new Label("Archivo fuente (.lat)");
         Button abrirLat = new Button("Abrir código (.lat)");
         Button guardarLat = new Button("Guardar código (.lat)");
@@ -43,6 +58,12 @@ public class ArchivoView extends VBox {
         abrirLat.setOnAction(e -> abrirArchivoLat());
         guardarLat.setOnAction(e -> guardarArchivoLat());
         descargarPig.setOnAction(e -> descargarArchivoPig());
+
+        tituloOrigen.setStyle(estiloLabel);
+        tituloPig.setStyle(estiloLabel);
+        abrirLat.setStyle(estiloBoton);
+        guardarLat.setStyle(estiloBoton);
+        descargarPig.setStyle(estiloBoton);
 
         estado.setWrapText(true);
         estilizarEstadoNormal();
@@ -126,12 +147,12 @@ public class ArchivoView extends VBox {
     }
 
     private void mostrarError(String mensaje) {
-        estado.setStyle("-fx-text-fill: #A94B3C; -fx-font-size: 11px;");
+        estado.setStyle("-fx-text-fill: #E05260; -fx-font-size: 11px;");
         estado.setText(mensaje);
     }
 
     private void estilizarEstadoNormal() {
-        estado.setStyle("-fx-text-fill: #756B62; -fx-font-size: 11px;");
+        estado.setStyle("-fx-text-fill: #9A9A9A; -fx-font-size: 11px;");
     }
 
 }

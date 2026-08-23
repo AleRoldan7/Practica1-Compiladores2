@@ -20,14 +20,7 @@ public class AnalisisSemantico {
     private String nombreTipoRetorno;
     private TablaSimbolos tabla = new TablaSimbolos();
 
-    // ---- Registro de structs (nombre -> definición de campos) ----
-    // CONFIRMAR: nombre real del TipoNodo para 'structura X {...} finis;'
-    // y la clase AST real que ANTLR/tu visitor genera para esa regla.
-    // Asumo aquí TipoNodo.DECLARACION_STRUCT y una clase EstructurasAST con:
-    //   - getNombre(): String                -> nombre del struct ("Coordenadas")
-    //   - getNodosHijos(): List<NodoAST>      -> uno por campo
-    // y que cada nodo-campo expone nombre + tipo (asumo mismo patrón que ParametrosAST:
-    // getNombre() y getTipoDato(), y si el campo es struct/arreglo, getNombreTipoStruct()/isEsArreglo()).
+
     private final Map<String, DefinicionStruct> structs = new HashMap<>();
 
     public List<String> analizar(NodoAST nodoAST) {
@@ -42,7 +35,7 @@ public class AnalisisSemantico {
             case PROGRAMA, SECCION_VARIABLES, SECCION_MAIN -> visitarHijos(nodo);
             case SECCION_FUNCIONES -> registrarFuncionesYVisitar(nodo);
             case DECLARACION_VARIABLE, DECLARACION_ARREGLO -> visitarDeclaracion((VariablesAST) nodo);
-            case DECLARACION_STRUCT -> registrarStruct((EstructurasAST) nodo); // CONFIRMAR nombres reales
+            case DECLARACION_STRUCT -> registrarStruct((EstructurasAST) nodo);
             case ASIGNACION -> visitarAsignacion((AsignacionAST) nodo);
             case CONDICIONAL -> visitarCondicional(nodo);
             case CICLO_DUM, CICLO_FACERE -> visitarCicloConCondicion(nodo);
@@ -60,10 +53,12 @@ public class AnalisisSemantico {
         for (NodoAST hijo : nodo.getNodosHijos()) visitar(hijo);
     }
 
-    // ================== DECLARACIONES ==================
 
     private void visitarDeclaracion(VariablesAST nodoVariable) {
         Simbolo simbolo = new Simbolo(nodoVariable.getNombreVariable(), nodoVariable.getTipoDato(), nodoVariable.isEsArreglo(), nodoVariable.getLinea());
+        if (nodoVariable.getTipoDato() == TipoDato.STRUCTURA) {
+            simbolo.setNombreTipoStruct(nodoVariable.getNombreTipoStruct());
+        }
         if (!tabla.declarar(simbolo)) {
             agregarError("Variable '" + nodoVariable.getNombreVariable() + "' ya fue declarada en este ámbito.", nodoVariable);
             return;
@@ -81,9 +76,18 @@ public class AnalisisSemantico {
         NodoAST expresion = nodoVariable.getNodosHijos().get(0);
 
         if (nodoVariable.getTipoDato() == TipoDato.STRUCTURA) {
-            // Requiere que VariablesAST tenga el campo nombreTipoStruct (ver nota adjunta) —
-            // sin él no hay forma de saber a qué structura corresponde este símbolo.
-            validarInicializacionStruct(nodoVariable.getNombreVariable(), nodoVariable.getNombreTipoStruct(), expresion);
+            if (expresion.getTipo() == TipoNodo.INICIALIZACION_STRUCT) {
+                validarInicializacionStruct(nodoVariable.getNombreVariable(), nodoVariable.getNombreTipoStruct(), expresion);
+            } else {
+                TipoDato tipoObtenido = inferirTipo(expresion);
+                String structObtenido = nombreStructResultante;
+                if (tipoObtenido != TipoDato.STRUCTURA || structObtenido == null
+                        || !structObtenido.equals(nodoVariable.getNombreTipoStruct())) {
+                    agregarError("No se puede inicializar '" + nodoVariable.getNombreVariable() + "' (tipo " +
+                            nodoVariable.getNombreTipoStruct() + ") con un valor de tipo " +
+                            (structObtenido != null ? structObtenido : tipoObtenido) + ".", expresion);
+                }
+            }
             return;
         }
 
@@ -96,9 +100,9 @@ public class AnalisisSemantico {
 
     private void visitarInicializacionArreglo(VariablesAST nodoArreglo, Simbolo simbolo) {
         List<NodoAST> valores = nodoArreglo.getNodosHijos();
-        if (valores.isEmpty()) return; // 'series x[5]: numerus;' sin datos, válido
+        if (valores.isEmpty()) return;
 
-        Integer tamanioDeclarado = nodoArreglo.getSize(); // VariablesAST.size es Integer (puede ser null)
+        Integer tamanioDeclarado = nodoArreglo.getSize();
         if (tamanioDeclarado != null && valores.size() != tamanioDeclarado) {
             agregarError("El arreglo '" + nodoArreglo.getNombreVariable() + "' se declaró con tamaño " +
                     tamanioDeclarado + " pero recibió " + valores.size() + " valor(es)", nodoArreglo);
@@ -111,7 +115,6 @@ public class AnalisisSemantico {
                 continue;
             }
             if (nodoArreglo.getTipoDato() == TipoDato.STRUCTURA) {
-                // Requiere el campo nombreTipoStruct en VariablesAST (ver nota adjunta).
                 validarInicializacionStruct(nodoArreglo.getNombreVariable(), nodoArreglo.getNombreTipoStruct(), valor);
             } else {
                 TipoDato tipoValor = inferirTipo(valor);
@@ -123,9 +126,7 @@ public class AnalisisSemantico {
         }
     }
 
-    // CONFIRMAR: cómo identifica tu AST un literal numérico negativo.
-    // Si tu gramática NO tiene un token de "menos unario pegado al literal" (usa RESTA + literal
-    // como OPERACION_UNARIA), esto se resuelve revisando ese nodo en vez de ENTERO/DECIMAL directo.
+
     private boolean esNumeroLiteralNegativo(NodoAST nodo) {
         if (nodo.getTipo() == TipoNodo.OPERACION_UNARIA && "-".equals(nodo.getValor())) {
             NodoAST operando = nodo.getNodosHijos().get(0);
@@ -134,19 +135,32 @@ public class AnalisisSemantico {
         return false;
     }
 
-    // ================== STRUCTS ==================
 
     private void registrarStruct(EstructurasAST nodo) {
-        DefinicionStruct def = new DefinicionStruct(nodo.getNombre());
-        for (NodoAST campo : nodo.getNodosHijos()) {
-            ParametrosAST campoAST = (ParametrosAST) campo;
-            def.agregarCampo(campoAST.getNombre(), campoAST.getTipoDato());
-        }
-        if (structs.containsKey(def.getNombre())) {
-            agregarError("La estructura '" + def.getNombre() + "' ya fue declarada", nodo);
+
+        String nombreStruct = nodo.getNombre();
+
+        if (structs.containsKey(nombreStruct)) {
+            agregarError("La estructura '" + nombreStruct + "' ya fue declarada", nodo);
             return;
         }
-        structs.put(def.getNombre(), def);
+
+        DefinicionStruct def =
+                new DefinicionStruct(nombreStruct);
+
+        for (NodoAST campo : nodo.getNodosHijos()) {
+
+            ParametrosAST campoAST =
+                    (ParametrosAST) campo;
+
+            def.agregarCampo(
+                    campoAST.getNombre(),
+                    campoAST.getTipoDato(),
+                    campoAST.getNombreTipoStruct()
+            );
+        }
+
+        structs.put(nombreStruct, def);
     }
 
     private void validarInicializacionStruct(String nombreVariable, String nombreStruct, NodoAST literal) {
@@ -155,14 +169,14 @@ public class AnalisisSemantico {
             agregarError("Tipo de estructura '" + nombreStruct + "' no existe (usado en '" + nombreVariable + "')", literal);
             return;
         }
-        // CONFIRMAR: TipoNodo del literal de struct (asumo INICIALIZACION_STRUCT) y que cada hijo
-        // es un nodo "campo: valor" con getNombre()/getValorCampo() o similar. Ajusta según tu AST real.
         if (literal.getTipo() != TipoNodo.INICIALIZACION_STRUCT) {
             agregarError("Se esperaba un literal de '" + nombreStruct + "' para inicializar '" + nombreVariable, literal);
             return;
         }
-        for (NodoAST asignacionCampo : literal.getNodosHijos()) {
-            String nombreCampo = asignacionCampo.getValor(); // CONFIRMAR: dónde vive el nombre del campo
+        for (NodoAST hijoCampo : literal.getNodosHijos()) {
+            EstructurasAST asignacionCampo = (EstructurasAST) hijoCampo;
+            String nombreCampo = asignacionCampo.getNombre();
+
             TipoDato tipoDeclaradoCampo = def.getTipoCampo(nombreCampo);
             if (tipoDeclaradoCampo == null) {
                 agregarError("La estructura '" + nombreStruct + "' no tiene el campo '" + nombreCampo, literal);
@@ -170,7 +184,7 @@ public class AnalisisSemantico {
             }
             NodoAST valorCampo = asignacionCampo.getNodosHijos().get(0);
             TipoDato tipoValor = tipoDeclaradoCampo == TipoDato.STRUCTURA
-                    ? TipoDato.STRUCTURA // validación anidada recursiva pendiente de la misma forma
+                    ? TipoDato.STRUCTURA
                     : inferirTipo(valorCampo);
             if (tipoDeclaradoCampo != TipoDato.STRUCTURA && !tiposCompatibles(tipoDeclaradoCampo, tipoValor)) {
                 agregarError("Campo '" + nombreCampo + "' de '" + nombreStruct + "' espera " +
@@ -179,14 +193,14 @@ public class AnalisisSemantico {
         }
         for (String campoObligatorio : def.getNombresCampos()) {
             boolean presente = literal.getNodosHijos().stream()
-                    .anyMatch(c -> campoObligatorio.equals(c.getValor()));
+                    .anyMatch(c -> campoObligatorio.equals(((EstructurasAST) c).getNombre()));
             if (!presente) {
                 agregarError("Falta el campo '" + campoObligatorio + "' al inicializar '" + nombreVariable + "' (" + nombreStruct + ")", literal);
             }
         }
     }
 
-    // ================== ASIGNACION ==================
+
 
     private void visitarAsignacion(AsignacionAST nodo) {
         Simbolo simbolo = tabla.buscar(nodo.getNombre());
@@ -197,11 +211,8 @@ public class AnalisisSemantico {
         NodoAST expr = nodo.getNodosHijos().get(nodo.getNodosHijos().size() - 1);
         TipoDato tipoExpr = inferirTipo(expr);
 
-        // Si hay accesos (.campo / [i]) antes del valor, el tipo contra el que hay que comparar
-        // NO es el tipo de la variable base sino el del campo/elemento final resuelto.
-        // CONFIRMAR: cómo expone AsignacionAST la cadena de accesos (getAccesos()? nodos hijos previos al valor?).
+
         if (nodo.getNodosHijos().size() > 1) {
-            // hay accesos de por medio -> validación de campo pendiente de la misma info de structs de arriba
             return;
         }
 
@@ -211,7 +222,7 @@ public class AnalisisSemantico {
         }
     }
 
-    // ================== IMPRIMIR / LEER ==================
+
 
     private void visitarImprimir(NodoAST nodo) {
         for (NodoAST expr : nodo.getNodosHijos()) {
@@ -236,7 +247,6 @@ public class AnalisisSemantico {
         }
     }
 
-    // ================== INCREMENTO / DECREMENTO ==================
 
     private void visitarIncrementoDecremento(NodoAST nodo) {
         TipoDato tipo = inferirTipo(nodo.getNodosHijos().get(0));
@@ -245,7 +255,6 @@ public class AnalisisSemantico {
         }
     }
 
-    // ================== INFERENCIA DE TIPOS ==================
 
     private TipoDato inferirTipo(NodoAST nodo) {
         return switch (nodo.getTipo()) {
@@ -260,9 +269,20 @@ public class AnalisisSemantico {
                 Simbolo simbolo = tabla.buscar(ref.getNombre());
                 if (simbolo == null) {
                     agregarError("Variable '" + ref.getNombre() + "' no ha sido declarada", nodo);
+                    nombreStructResultante = null;
                     yield TipoDato.ERROR;
                 }
-                yield simbolo.getTipo();
+                if (nodo.getNodosHijos().isEmpty()) {
+                    nombreStructResultante = simbolo.getNombreTipoStruct();
+                    yield simbolo.getTipo();
+                }
+                List<String> campos = new ArrayList<>();
+                for (NodoAST acceso : nodo.getNodosHijos()) {
+                    if (acceso instanceof AsignacionAST accesoAST && accesoAST.getNombre() != null) {
+                        campos.add(accesoAST.getNombre());
+                    }
+                }
+                yield resolverAccesoStruct(nodo, ref.getNombre(), campos);
             }
 
             case OPERACION_BINARIA -> inferirTipoBinaria((AsignacionAST) nodo);
@@ -284,9 +304,8 @@ public class AnalisisSemantico {
         };
     }
 
-    // 'non' exige booleano y retorna booleano; '-' exige numérico y conserva el tipo numérico.
     private TipoDato inferirTipoUnaria(NodoAST nodo) {
-        String operador = nodo.getValor(); // CONFIRMAR: dónde guarda tu AST el operador unario ('non' vs '-')
+        String operador = nodo.getValor();
         TipoDato tipoOperando = inferirTipo(nodo.getNodosHijos().get(0));
 
         if ("non".equals(operador)) {
@@ -297,7 +316,6 @@ public class AnalisisSemantico {
             return TipoDato.BOOLEANO;
         }
 
-        // operador '-'
         if (!esNumerico(tipoOperando)) {
             agregarError("El signo '-' requiere un operando numérico (línea " + nodo.getLinea() + ", se obtuvo " + tipoOperando + ")", nodo);
             return TipoDato.ERROR;
@@ -341,7 +359,6 @@ public class AnalisisSemantico {
         return false;
     }
 
-    // ================== CONDICIONALES / CICLOS (sin cambios de fondo) ==================
 
     private void visitarCondicional(NodoAST nodo) {
         for (NodoAST rama : nodo.getNodosHijos()) {
@@ -394,7 +411,6 @@ public class AnalisisSemantico {
         tabla.finalizarAmbito();
     }
 
-    // ================== FUNCIONES ==================
 
     private void registrarFuncionesYVisitar(NodoAST seccionFunciones) {
         for (NodoAST funcionNodo : seccionFunciones.getNodosHijos()) {
@@ -421,7 +437,11 @@ public class AnalisisSemantico {
         int i = 0;
         while (i < hijos.size() && hijos.get(i).getTipo() == TipoNodo.PARAMETRO) {
             ParametrosAST parametro = (ParametrosAST) hijos.get(i);
-            if (!tabla.declarar(new Simbolo(parametro.getNombre(), parametro.getTipoDato(), false, parametro.getLinea()))) {
+            Simbolo simboloParametro = new Simbolo(parametro.getNombre(), parametro.getTipoDato(), false, parametro.getLinea());
+            if (parametro.getTipoDato() == TipoDato.STRUCTURA) {
+                simboloParametro.setNombreTipoStruct(parametro.getNombreTipoStruct());
+            }
+            if (!tabla.declarar(simboloParametro)) {
                 agregarError("Parámetro duplicado '" + parametro.getNombre() + "' en función '" + nodo.getNombre() + "'", nodo);
             }
             i++;
@@ -459,8 +479,6 @@ public class AnalisisSemantico {
             return;
         }
         if (tipoRetorno == TipoDato.STRUCTURA) {
-            // CONFIRMAR: aquí aplicaría la misma validarInicializacionStruct si 'expr' es un literal,
-            // o comparar contra el struct del símbolo si 'expr' es una variable/llamada.
             return;
         }
         TipoDato tipoExpr = inferirTipo(expr);
@@ -537,7 +555,6 @@ public class AnalisisSemantico {
         return retorno != null ? retorno : TipoDato.VOID;
     }
 
-    // ================== CONTROL DE FLUJO / DECLARACIONES FUERA DE LUGAR ==================
 
     private void prohibirDeclaracionesDentroDe(NodoAST nodo) {
         if (nodo.getTipo() == TipoNodo.DECLARACION_VARIABLE || nodo.getTipo() == TipoNodo.DECLARACION_ARREGLO) {
@@ -590,19 +607,52 @@ public class AnalisisSemantico {
         return tabla;
     }
 
-    // Clase de apoyo para el registro de structs. Puede vivir en su propio archivo (semantico/DefinicionStruct.java).
-    private static class DefinicionStruct {
-        private final String nombre;
-        private String nombreTipoRetorno;
-        private final Map<String, TipoDato> campos = new java.util.LinkedHashMap<>();
-
-        DefinicionStruct(String nombre) { this.nombre = nombre; }
-        String getNombre() { return nombre; }
-        void agregarCampo(String nombreCampo, TipoDato tipo) { campos.put(nombreCampo, tipo); }
-        TipoDato getTipoCampo(String nombreCampo) { return campos.get(nombreCampo); }
-        String getNombreTipoRetorno() { return nombreTipoRetorno; }
-        java.util.Set<String> getNombresCampos() { return campos.keySet(); }
+    public Map<String, DefinicionStruct> getEstructuras() {
+        return structs;
     }
+    public static class DefinicionStruct {
+
+        private final String nombre;
+        private final Map<String, TipoDato> tiposCampos = new java.util.LinkedHashMap<>();
+        private final Map<String, String> structsCampos = new java.util.LinkedHashMap<>();
+
+        DefinicionStruct(String nombre) {
+            this.nombre = nombre;
+        }
+
+        public String getNombre() {
+            return nombre;
+        }
+
+        void agregarCampo(String nombreCampo, TipoDato tipo, String nombreStruct) {
+            tiposCampos.put(nombreCampo, tipo);
+            if (tipo == TipoDato.STRUCTURA && nombreStruct != null) {
+                structsCampos.put(nombreCampo, nombreStruct);
+            }
+        }
+
+        TipoDato getTipoCampo(String nombreCampo) {
+            return tiposCampos.get(nombreCampo);
+        }
+
+        String getNombreStructCampo(String nombreCampo) {
+            return structsCampos.get(nombreCampo);
+        }
+
+        java.util.Set<String> getNombresCampos() {
+            return tiposCampos.keySet();
+        }
+
+        public List<CampoStruct> getCampos() {
+            List<CampoStruct> resultado = new ArrayList<>();
+            for (String nombreCampo : tiposCampos.keySet()) {
+                resultado.add(new CampoStruct(nombreCampo, tiposCampos.get(nombreCampo), structsCampos.get(nombreCampo)));
+            }
+            return resultado;
+        }
+    }
+
+    public record CampoStruct(String nombre, TipoDato tipo, String nombreTipoStruct) {}
 
     private void agregarError(String mensaje, NodoAST nodo) {
         if (nodo == null) {
@@ -619,5 +669,50 @@ public class AnalisisSemantico {
                         ", columna " + columna +
                         ": " + mensaje
         );
+    }
+
+    private String nombreStructResultante;
+
+    private TipoDato resolverAccesoStruct(NodoAST nodo, String nombreBase, List<String> campos) {
+        Simbolo simbolo = tabla.buscar(nombreBase);
+        if (simbolo == null) {
+            agregarError("Variable '" + nombreBase + "' no ha sido declarada", nodo);
+            nombreStructResultante = null;
+            return TipoDato.ERROR;
+        }
+
+        TipoDato tipoActual = simbolo.getTipo();
+        String nombreStructActual = simbolo.getNombreTipoStruct();
+
+        for (String campo : campos) {
+            if (tipoActual != TipoDato.STRUCTURA) {
+                agregarError("El tipo '" + tipoActual + "' no tiene propiedades", nodo);
+                nombreStructResultante = null;
+                return TipoDato.ERROR;
+            }
+            if (nombreStructActual == null) {
+                agregarError("No se pudo determinar la estructura asociada", nodo);
+                nombreStructResultante = null;
+                return TipoDato.ERROR;
+            }
+            DefinicionStruct def = structs.get(nombreStructActual);
+            if (def == null) {
+                agregarError("La estructura '" + nombreStructActual + "' no existe", nodo);
+                nombreStructResultante = null;
+                return TipoDato.ERROR;
+            }
+            TipoDato tipoCampo = def.getTipoCampo(campo);
+            if (tipoCampo == null) {
+                agregarError("La estructura '" + nombreStructActual + "' no tiene el campo '" + campo + "'", nodo);
+                nombreStructResultante = null;
+                return TipoDato.ERROR;
+            }
+            tipoActual = tipoCampo;
+            nombreStructActual = (tipoActual == TipoDato.STRUCTURA) ? def.getNombreStructCampo(campo) : null;
+        }
+
+        nombreStructResultante = nombreStructActual;
+        return tipoActual;
+
     }
 }

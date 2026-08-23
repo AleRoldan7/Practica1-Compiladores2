@@ -14,6 +14,7 @@ public class TablaSimbolos {
     private TablaHash<TipoFuncion> funciones = new TablaHash<>();
     private final List<Simbolo> historialSimbolos = new ArrayList<>();
 
+
     public void entrarAmbito() {
         pilaAmbitos.push(new TablaHash<>());
     }

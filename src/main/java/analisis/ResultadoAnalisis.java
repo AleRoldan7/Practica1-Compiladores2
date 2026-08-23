@@ -1,11 +1,15 @@
 package analisis;
 
 import ast.NodoAST;
+import estructuras.TablaHash;
 import pila.EstadoPila;
+import semantico.AnalisisSemantico;
 import tabla.simbolos.TablaSimbolos;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class ResultadoAnalisis {
 
@@ -15,7 +19,7 @@ public class ResultadoAnalisis {
     private NodoAST arbolAST;
     private List<EstadoPila> estadosPila = new ArrayList<>();
     private TablaSimbolos tablaSimbolos;
-
+    private Map<String, AnalisisSemantico.DefinicionStruct> structs = new HashMap<>();
 
     public boolean isCorrecto() {
         return correcto;
@@ -64,5 +68,13 @@ public class ResultadoAnalisis {
 
     public void setTablaSimbolos(TablaSimbolos tablaSimbolos) {
         this.tablaSimbolos = tablaSimbolos;
+    }
+
+    public void setEstructuras(Map<String, AnalisisSemantico.DefinicionStruct> estructuras) {
+        this.structs = estructuras;
+    }
+
+    public Map<String, AnalisisSemantico.DefinicionStruct> getEstructuras() {
+        return structs;
     }
 }
