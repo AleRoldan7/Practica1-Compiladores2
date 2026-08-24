@@ -40,6 +40,7 @@ public class MainView extends BorderPane {
     private String ultimaTraduccionPigLatin = "";
 
     private SintaxColoreado sintaxColoreado;
+    private ArchivoView archivoView;
 
     private static final String FONDO = "#121212";
     private static final String SUPERFICIE = "#1A1A1A";
@@ -56,6 +57,8 @@ public class MainView extends BorderPane {
 
 
     public MainView() {
+
+        archivoView = new ArchivoView(this::getCodigo, this::setCodigoEnEditor, this::getUltimaTraduccionPigLatin);
 
         menuCreado();
         contenidoMenu();
@@ -150,8 +153,6 @@ public class MainView extends BorderPane {
         Button buttonCompilar =
                 new Button("Compilar");
 
-        Button buttonReportes =
-                new Button("Reportes");
 
         Button buttonAST =
                 new Button("AST");
@@ -167,7 +168,7 @@ public class MainView extends BorderPane {
 
 
         estilizarBoton(buttonArchivo);
-        estilizarBoton(buttonReportes);
+        //estilizarBoton(buttonReportes);
         estilizarBoton(buttonAST);
         estilizarBoton(buttonSimbolos);
         estilizarBoton(buttonPila);
@@ -177,16 +178,14 @@ public class MainView extends BorderPane {
 
 
         buttonArchivo.setOnAction(
-                e -> mostrarVista(new ArchivoView(this::getCodigo, this::setCodigoEnEditor, this::getUltimaTraduccionPigLatin))
+                e -> mostrarVista(archivoView)
         );
 
         buttonCompilar.setOnAction(
                 e -> compilarYMostrarReporte()
         );
 
-        buttonReportes.setOnAction(
-                e -> mostrarVista(new CompilarView())
-        );
+        //buttonReportes.setOnAction(e -> mostrarVista(new CompilarView()));
 
         buttonAST.setOnAction(
                 e -> mostrarAST()
@@ -229,7 +228,6 @@ public class MainView extends BorderPane {
                 separador,
                 buttonArchivo,
                 buttonCompilar,
-                buttonReportes,
                 buttonAST,
                 buttonSimbolos,
                 buttonPila,
@@ -339,7 +337,8 @@ public class MainView extends BorderPane {
                         "-fx-background-color: #141414;" +
                         "-fx-text-fill: " + TEXTO + ";" +
                         "-fx-highlight-fill: #3A2F1D;" +
-                        "-fx-highlight-text-fill: " + PRIMARIO + ";"
+                        "-fx-highlight-text-fill: " + PRIMARIO + ";" +
+                        "-fx-caret-color: " + PRIMARIO + ";"
         );
 
         //editor.setCursor(Color.web(PRIMARIO));
@@ -513,10 +512,7 @@ public class MainView extends BorderPane {
         contenido =
                 new StackPane();
 
-        Label placeholder =
-                new Label(
-                        "Codex Latinus\n\nSelecciona una herramienta para comenzar"
-                );
+        Label placeholder = new Label("Codex Latinus");
 
         placeholder.setStyle(
                 "-fx-text-fill: " + TEXTO_SECUNDARIO + ";" +

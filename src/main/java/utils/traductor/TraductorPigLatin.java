@@ -4,6 +4,8 @@ import ast.*;
 import enums.TipoDato;
 import enums.TipoNodo;
 
+import static utils.traductor.ReglasPigLatin.traducirPalabras;
+
 public class TraductorPigLatin {
 
     private final StringBuilder salida = new StringBuilder();
@@ -26,27 +28,27 @@ public class TraductorPigLatin {
             case PROGRAMA -> visitarHijos(nodo);
 
             case SECCION_VARIABLES -> {
-                escribirLinea("variabiles {");
+                escribirSeccion("VARIABILES>");
                 indice++;
                 visitarHijos(nodo);
                 indice--;
-                escribirLinea("}");
+                escribir("");
             }
 
             case SECCION_FUNCIONES -> {
-                escribirLinea("functiones {");
+                escribirSeccion("MUNERA>");
                 indice++;
                 visitarHijos(nodo);
                 indice--;
-                escribirLinea("}");
+                escribir("");
             }
 
             case SECCION_MAIN -> {
-                escribirLinea("main {");
+                escribirSeccion("MAIOR>");
                 indice++;
                 visitarHijos(nodo);
                 indice--;
-                escribirLinea("}");
+                escribir("");
             }
 
             case DECLARACION_VARIABLE -> traducirDeclaracionVariable((VariablesAST) nodo);
@@ -82,7 +84,7 @@ public class TraductorPigLatin {
 
     /*
     private void traducirDeclaracionVariable(VariablesAST nodo) {
-        String tipo = nodo.getTipoDato().name().toLowerCase(); // numerus, decimalis, etc. — no se traduce el tipo
+        String tipo = nodo.getTipoDato().name().toLowerCase();
         String nombre = traducirIdentificador(nodo.getNombreVariable());
         escribirIndentado(tipo + " " + nombre);
         if (!nodo.getNodosHijos().isEmpty()) {
@@ -104,12 +106,7 @@ public class TraductorPigLatin {
 
         escribir(";\n");
     }
-    /*
-    private void traducirDeclaracionArreglo(VariablesAST nodo) {
 
-        escribirIndentado("// TODO arreglo: " + traducirPalabra(nodo.getNombreVariable()));
-    }
-     */
 
     private void traducirDeclaracionArreglo(VariablesAST nodo) {
 
@@ -155,16 +152,13 @@ public class TraductorPigLatin {
                 traducirPalabra(nodo.getNombre())
         );
 
-        // Accesos: [indice], .campo, etc.
         for (NodoAST hijo : nodo.getNodosHijos()) {
 
             if (hijo.getTipo() == TipoNodo.ACCESO_ARREGLO) {
                 escribir("[");
                 visitar(hijo.getNodosHijos().get(0));
                 escribir("]");
-            }
-
-            else if (hijo.getTipo() == TipoNodo.ACCESO_CAMPO) {
+            } else if (hijo.getTipo() == TipoNodo.ACCESO_CAMPO) {
                 escribir(".");
                 escribir(
                         traducirPalabra(
@@ -223,6 +217,7 @@ public class TraductorPigLatin {
 
         escribir(";\n");
     }
+
     /*
     private void traducirRetorno(NodoAST nodo) {
         escribirIndentado("reddere ");
@@ -251,7 +246,6 @@ public class TraductorPigLatin {
 
         boolean primero = true;
 
-        // Parámetros
         for (NodoAST hijo : nodo.getNodosHijos()) {
 
             if (hijo instanceof ParametrosAST parametro) {
@@ -270,10 +264,8 @@ public class TraductorPigLatin {
 
         indice++;
 
-        // Contenido de la función
         for (NodoAST hijo : nodo.getNodosHijos()) {
 
-            // El bloque de la función también tiene TipoNodo.FUNCION
             if (hijo.getTipo() == TipoNodo.FUNCION) {
                 visitarHijos(hijo);
             }
@@ -283,6 +275,7 @@ public class TraductorPigLatin {
 
         escribirLinea("}");
     }
+
     private void traducirParametro(ParametrosAST parametro) {
 
         escribir(
@@ -319,7 +312,7 @@ public class TraductorPigLatin {
     }
 
     private void traducirLeer(NodoAST nodo) {
-        escribirIndentado(DiccionarioPigLatin.traducirFuncionEspecial("leer") );
+        escribirIndentado(DiccionarioPigLatin.traducirFuncionEspecial("leer"));
         escribir(";\n");
     }
 
@@ -483,21 +476,19 @@ public class TraductorPigLatin {
 
         escribir(" (");
 
-        // Inicialización
         traducirSinSalto(
                 nodo.getNodosHijos().get(0)
         );
 
         escribir("; ");
 
-        // Condición
+
         visitar(
                 nodo.getNodosHijos().get(1)
         );
 
         escribir("; ");
 
-        // Incremento
         visitar(
                 nodo.getNodosHijos().get(2)
         );
@@ -520,22 +511,13 @@ public class TraductorPigLatin {
         escribirLinea("}");
     }
 
-    /*
-    private String traducirIdentificador(String nombre) {
-        if (nombre == null) return "";
-        if (DiccionarioPigLatin.esPalabraReservada(nombre)) {
-            return ReglasPigLatin.traducirPalabras(nombre);
-        }
-        return ReglasPigLatin.traducirPalabras(nombre);
-    }
-     */
 
     private String traducirPalabra(String texto) {
         if (texto == null) {
             return "";
         }
 
-        return ReglasPigLatin.traducirPalabras(texto);
+        return traducirPalabras(texto);
     }
 
     private String traducirTipo(TipoDato tipo) {
@@ -543,10 +525,11 @@ public class TraductorPigLatin {
             return "";
         }
 
-        return ReglasPigLatin.traducirPalabras(
+        return traducirPalabras(
                 tipo.name().toLowerCase()
         );
     }
+
     private void escribir(String texto) {
         salida.append(texto);
     }
@@ -616,5 +599,18 @@ public class TraductorPigLatin {
         if (!asignacion.getNodosHijos().isEmpty()) {
             visitar(asignacion.getNodosHijos().get(0));
         }
+    }
+
+
+    private void escribirSeccion(String nombre) {
+
+        String traducido = traducirPalabra(nombre);
+
+        escribirLinea("");
+
+
+        escribirIndentado(traducido);
+
+        escribir("\n");
     }
 }

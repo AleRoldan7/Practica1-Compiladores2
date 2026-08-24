@@ -260,7 +260,7 @@ WS: [ \t\n\r]+ -> skip;
 COMENTARIO_LINEA: '//' ~[\r\n]* -> skip;
 COMENTARIO_BLOQUE: '#'+ .*? '#'+ -> skip;
 
-/*SUMA Y RESTA ABREVIADOS*/
+/*INCREMENTO Y DECREMENTO*/
 INCREMENTO: '++';
 DECREMENTO: '--';
 

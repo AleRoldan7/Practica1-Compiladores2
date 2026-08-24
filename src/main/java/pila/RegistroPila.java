@@ -113,18 +113,11 @@ public class RegistroPila implements ParseTreeListener {
                 ? ctx.getStop()
                 : ctx.getStart();
 
-        /*
-         * Primero hacemos pop porque queremos que el snapshot
-         * represente el estado DESPUÉS del REDUCE.
-         */
+
+
         pila.pop();
 
-        registrarEstado(
-                TipoOperacionPila.REDUCE,
-                nombreRegla,
-                token,
-                "REDUCE → se completa la regla '" + nombreRegla + "'"
-        );
+        registrarEstado(TipoOperacionPila.REDUCE, nombreRegla, token, "REDUCE -> se completa la regla '" + nombreRegla + "'");
     }
 
     @Override
@@ -136,9 +129,7 @@ public class RegistroPila implements ParseTreeListener {
                 TipoOperacionPila.SHIFT_REDUCE,
                 token.getText(),
                 token,
-                "CONSUME → se reconoce el token '" +
-                        token.getText() + "'"
-        );
+                "CONSUME -> se reconoce el token '" + token.getText() + "'");
     }
 
     @Override
@@ -146,64 +137,37 @@ public class RegistroPila implements ParseTreeListener {
 
         Token token = node.getSymbol();
 
-        registrarEstado(
-                TipoOperacionPila.ERROR,
-                node.getText(),
-                token,
-                "ERROR → token inesperado '" +
-                        node.getText() + "'"
-        );
+        registrarEstado(TipoOperacionPila.ERROR, node.getText(), token, "ERROR -> token inesperado '" + node.getText() + "'");
     }
 
     public void registrarAccept() {
 
         Token token = parser.getCurrentToken();
 
-        registrarEstado(
-                TipoOperacionPila.ACCEPT,
-                "EOF",
-                token,
-                "ACCEPT → análisis sintáctico completado correctamente"
-        );
+        registrarEstado(TipoOperacionPila.ACCEPT, "EOF", token, "ACCEPT -> análisis sintáctico completado correctamente");
     }
 
-    private void registrarEstado(
-            TipoOperacionPila tipo,
-            String elemento,
-            Token token,
-            String descripcion) {
+    private void registrarEstado(TipoOperacionPila tipo, String elemento, Token token, String descripcion) {
 
-        List<String> snapshot =
-                new ArrayList<>(pila.llenaLista());
+        List<String> snapshot = new ArrayList<>(pila.llenaLista());
 
-        String textoToken = token != null
-                ? token.getText()
-                : "";
+        String textoToken = token != null ? token.getText() : "";
 
-        String tipoToken = token != null
-                ? parser.getVocabulary().getSymbolicName(token.getType())
-                : "";
+        String tipoToken = token != null ? parser.getVocabulary().getSymbolicName(token.getType()) : "";
 
         if (tipoToken == null && token != null) {
             tipoToken = parser.getVocabulary().getDisplayName(token.getType());
         }
 
-        int indiceToken = token != null
-                ? token.getTokenIndex()
-                : -1;
+        int indiceToken = token != null ? token.getTokenIndex() : -1;
 
         int estadoParser = parser.getState();
 
-        int linea = token != null
-                ? token.getLine()
-                : -1;
+        int linea = token != null ? token.getLine() : -1;
 
-        int columna = token != null
-                ? token.getCharPositionInLine() + 1
-                : -1;
+        int columna = token != null ? token.getCharPositionInLine() + 1 : -1;
 
-        estadosPila.add(
-                new EstadoPila(
+        estadosPila.add(new EstadoPila(
                         snapshot,
                         tipo,
                         elemento,

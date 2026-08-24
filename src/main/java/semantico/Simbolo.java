@@ -19,12 +19,14 @@ public class Simbolo {
     private int columna;
     private String ambito;
     private String nombreTipoStruct;
+    private Integer sizeArreglo;
 
     public  Simbolo(String nombre, TipoDato tipo, boolean isArreglo,  int linea ) {
         this.nombre = nombre;
         this.tipo = tipo;
        this.isArreglo = isArreglo;
         this.linea = linea;
+        this.sizeArreglo = null;
     }
 
     public Simbolo(String nombre, TipoDato tipo, TipoSimbolo tipoSimbolo, boolean isArreglo, int linea, String ambito) {
@@ -34,5 +36,6 @@ public class Simbolo {
         this.isArreglo = isArreglo;
         this.linea = linea;
         this.ambito = "global";
+        this.sizeArreglo = null;
     }
 }

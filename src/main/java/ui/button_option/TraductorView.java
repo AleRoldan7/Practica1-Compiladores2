@@ -40,7 +40,7 @@ public class TraductorView extends BorderPane {
         );
         setCenter(areaTraduccion);
 
-        Button btnDescargar = new Button("Descargar .txt");
+        Button btnDescargar = new Button("Guardar .pig");
         btnDescargar.setStyle(
                 "-fx-background-color: " + PRIMARIO + ";" +
                         "-fx-text-fill: #121212;" +
@@ -86,21 +86,43 @@ public class TraductorView extends BorderPane {
     }
 
     private void descargar() {
-        if (textoTraducido.isBlank()) return;
+
+        if (textoTraducido == null || textoTraducido.isBlank()) {
+            return;
+        }
+
         FileChooser selector = new FileChooser();
-        selector.setTitle("Guardar traducción PigLatin");
-        selector.setInitialFileName("traduccion_piglatin.txt");
-        selector.getExtensionFilters().add(new FileChooser.ExtensionFilter("Texto", "*.txt"));
+
+        selector.setTitle("Guardar programa PigLatin");
+
+        selector.setInitialFileName("programa.pig");
+
+        selector.getExtensionFilters().add(new FileChooser.ExtensionFilter("Archivo PigLatin (*.pig)", "*.pig"));
+
         File archivo = selector.showSaveDialog(getScene() != null ? getScene().getWindow() : null);
-        if (archivo == null) return;
+
+        if (archivo == null) {
+            return;
+        }
+
+        if (!archivo.getName().toLowerCase().endsWith(".pig")) {
+
+            archivo = new File(archivo.getAbsolutePath() + ".pig");
+        }
+
         try {
+
             Files.writeString(archivo.toPath(), textoTraducido);
+
         } catch (IOException ex) {
+
             areaTraduccion.setText("Error al guardar: " + ex.getMessage());
         }
     }
 
-    public TextArea getAreaTraduccion() { return areaTraduccion; }
+    public TextArea getAreaTraduccion() {
+        return areaTraduccion;
+    }
     public String getTextoTraducido() { return textoTraducido; }
     public void setTextoTraducido(String textoTraducido) { this.textoTraducido = textoTraducido; }
 }

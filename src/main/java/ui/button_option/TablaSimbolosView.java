@@ -72,12 +72,11 @@ public class TablaSimbolosView extends BorderPane {
                 d.getValue().getNombreTipoStruct() != null ? d.getValue().getNombreTipoStruct() : "—");
         TableColumn<Simbolo, String> colArreglo = columna("Arreglo", d ->
                 d.getValue().isArreglo() ? "Sí" : "No");
-        TableColumn<Simbolo, String> colAmbito = columna("Ámbito", d ->
-                d.getValue().getAmbito() != null ? d.getValue().getAmbito() : "—");
+
         TableColumn<Simbolo, String> colLinea = columna("Línea", d ->
                 String.valueOf(d.getValue().getLinea()));
 
-        tableView.getColumns().addAll(colNombre, colTipo, colTipoStruct, colArreglo, colAmbito, colLinea);
+        tableView.getColumns().addAll(colNombre, colTipo, colTipoStruct, colArreglo, colLinea);
         tableView.setPrefHeight(400);
 
         tableView.setPlaceholder(crearPlaceholder("No se registraron variables"));

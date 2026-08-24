@@ -65,6 +65,7 @@ public class AnalisisSemantico {
         }
 
         if (nodoVariable.isEsArreglo()) {
+            simbolo.setSizeArreglo(nodoVariable.getSize());
             visitarInicializacionArreglo(nodoVariable, simbolo);
             return;
         }
@@ -203,22 +204,57 @@ public class AnalisisSemantico {
 
 
     private void visitarAsignacion(AsignacionAST nodo) {
+
         Simbolo simbolo = tabla.buscar(nodo.getNombre());
+
         if (simbolo == null) {
             agregarError("Variable '" + nodo.getNombre() + "' no ha sido declarada", nodo);
             return;
         }
+
+        if (simbolo.isArreglo()) {
+
+            for (NodoAST hijo : nodo.getNodosHijos()) {
+
+                if (hijo.getTipo() == TipoNodo.ACCESO_ARREGLO) {
+
+                    if (hijo.getNodosHijos().isEmpty()) {
+                        agregarError("El arreglo '" + nodo.getNombre() + "' requiere un índice.", hijo);
+                        continue;
+                    }
+
+                    NodoAST indice = hijo.getNodosHijos().get(0);
+
+                    validarIndiceArreglo(nodo.getNombre(), simbolo.getSizeArreglo(), indice);
+                }
+            }
+        }
+
+        if (nodo.getNodosHijos().isEmpty()) {
+            return;
+        }
+
         NodoAST expr = nodo.getNodosHijos().get(nodo.getNodosHijos().size() - 1);
+
         TipoDato tipoExpr = inferirTipo(expr);
 
+        boolean esAsignacionAArreglo = nodo.getNodosHijos().stream().anyMatch(h -> h.getTipo() == TipoNodo.ACCESO_ARREGLO);
 
-        if (nodo.getNodosHijos().size() > 1) {
+        if (esAsignacionAArreglo) {
+
+            if (!tiposCompatibles(simbolo.getTipo(), tipoExpr)) {
+                agregarError("Tipo incompatible al asignar al elemento de '" + nodo.getNombre() + "': se esperaba " + simbolo.getTipo() +
+                                " y se obtuvo " + tipoExpr, expr);
+            }
+
             return;
         }
 
         if (!tiposCompatibles(simbolo.getTipo(), tipoExpr)) {
-            agregarError("Tipo incompatible al asignar a '" + nodo.getNombre() + "': se esperaba "
-                    + simbolo.getTipo() + " y se obtuvo " + tipoExpr, nodo);
+
+            agregarError(
+                    "Tipo incompatible al asignar a '" + nodo.getNombre() + "': se esperaba " + simbolo.getTipo() +
+                            " y se obtuvo " + tipoExpr, nodo);
         }
     }
 
@@ -272,10 +308,20 @@ public class AnalisisSemantico {
                     nombreStructResultante = null;
                     yield TipoDato.ERROR;
                 }
+
                 if (nodo.getNodosHijos().isEmpty()) {
                     nombreStructResultante = simbolo.getNombreTipoStruct();
                     yield simbolo.getTipo();
                 }
+
+                boolean tieneAccesoArreglo = nodo.getNodosHijos().stream().anyMatch( h -> h.getTipo() == TipoNodo.ACCESO_ARREGLO);
+                if (simbolo.isArreglo() && tieneAccesoArreglo) {
+                    validarAccesoArreglo(nodo, simbolo);
+
+                    nombreStructResultante = simbolo.getNombreTipoStruct();
+                    yield simbolo.getTipo();
+                }
+
                 List<String> campos = new ArrayList<>();
                 for (NodoAST acceso : nodo.getNodosHijos()) {
                     if (acceso instanceof AsignacionAST accesoAST && accesoAST.getNombre() != null) {
@@ -714,5 +760,67 @@ public class AnalisisSemantico {
         nombreStructResultante = nombreStructActual;
         return tipoActual;
 
+    }
+
+    private void validarAccesoArreglo(NodoAST nodo, Simbolo simbolo) {
+
+        if (!simbolo.isArreglo()) {
+            return;
+        }
+
+        if (simbolo.getSizeArreglo() == null) {
+            return;
+        }
+
+        for (NodoAST acceso : nodo.getNodosHijos()) {
+
+            if (acceso.getTipo() != TipoNodo.ACCESO_ARREGLO) {
+                continue;
+            }
+
+            if (acceso.getNodosHijos().isEmpty()) {
+                agregarError("El arreglo '" + simbolo.getNombre() +"' no tiene indice", acceso);
+                continue;
+            }
+
+            NodoAST indice = acceso.getNodosHijos().get(0);
+            validarIndiceArreglo(simbolo.getNombre(), simbolo.getSizeArreglo(), indice);
+        }
+    }
+
+    private void validarIndiceArreglo(String nombreArreglo, int sizeArreglo, NodoAST indice) {
+
+        TipoDato tipoIndice = inferirTipo(indice);
+
+        if (tipoIndice != TipoDato.NUMERUS) {
+
+            agregarError("El índice del arreglo '" + nombreArreglo + "' debe ser un entero (numerus), pero se obtuvo " + tipoIndice + ".", indice);
+
+            return;
+        }
+
+        if (esNumeroLiteralNegativo(indice)) {
+
+            agregarError("Índice fuera de rango en el arreglo '" + nombreArreglo + "': el índice no puede ser negativo", indice);
+
+            return;
+        }
+
+        if (indice.getTipo() == TipoNodo.ENTERO) {
+
+            try {
+
+                int valor = Integer.parseInt(indice.getValor());
+
+                if (valor < 0 || valor >= sizeArreglo) {
+
+                    agregarError("Índice fuera de rango en el arreglo '" + nombreArreglo + "': el índice " + valor +
+                                    " no es válido. El rango permitido es 0.." + (sizeArreglo - 1) , indice);
+                }
+
+            } catch (NumberFormatException e) {
+                agregarError("El índice '" + indice.getValor() + "' del arreglo '" + nombreArreglo + "' no es un entero válido", indice);
+            }
+        }
     }
 }

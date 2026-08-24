@@ -55,7 +55,7 @@ public class PilaView extends BorderPane {
         );
 
         informacion.setPadding(new Insets(10));
-        VBox panelIzquierdo = new VBox(8, new Label("Pila de llamadas (tope arriba)"), scrollPila);
+        VBox panelIzquierdo = new VBox(8, new Label("Pila de llamadas"), scrollPila);
         panelIzquierdo.setPadding(new Insets(10));
 
         log.setEditable(false);
@@ -115,8 +115,7 @@ public class PilaView extends BorderPane {
 
         if (indicePile == -1) {
 
-            etiquetaEstado.setText(
-                    "Paso 0 / " +
+            etiquetaEstado.setText("Paso 0 / " +
                             estadosPila.size() +
                             " — Sin iniciar"
             );
@@ -174,14 +173,7 @@ public class PilaView extends BorderPane {
                         estado.getColumna()
         );
 
-        /*
-         * ==========================================
-         * PILA
-         * ==========================================
-         */
-
-        List<String> pila =
-                estado.getPila();
+        List<String> pila = estado.getPila();
 
         for (int i = pila.size() - 1; i >= 0; i--) {
 
@@ -306,21 +298,11 @@ public class PilaView extends BorderPane {
                         "-fx-font-weight: bold;"
         );
 
-        Label tipo =
-                new Label(
-                        estado.getTipoToken()
-                );
+        Label tipo = new Label(estado.getTipoToken());
 
-        Label indice =
-                new Label(
-                        "Token #" +
-                                estado.getIndiceToken()
-                );
+        Label indice = new Label("Token #" + estado.getIndiceToken());
 
-        VBox box =
-                new VBox(
-                        4,
-                        titulo,
+        VBox box = new VBox(4, titulo,
                         token,
                         tipo,
                         indice

@@ -75,3 +75,13 @@
 .simbolos-tabs .tab:selected .tab-label {
     -fx-text-fill: #D9A15C;
 }
+
+.code-area {
+    -fx-background-color: #141414;
+    -fx-text-fill: #ECECEC;
+}
+
+.code-area .caret {
+    -fx-stroke: #D9A15C;
+    -fx-stroke-width: 2px;
+}
